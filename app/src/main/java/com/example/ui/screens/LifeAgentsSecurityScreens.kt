@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import android.content.Intent
 import android.graphics.Bitmap
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -21,13 +23,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.AlarmAdd
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.StopScreenShare
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -40,11 +48,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,9 +68,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.core.AppCheckHealth
+import com.example.voice.VoiceEmotion
 import com.example.auth.signOut
 import com.example.automation.PhoneAutomationEngine
 import com.example.studio.ImageBitmapProcessor
@@ -92,6 +106,27 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
     var alarmHour by remember { mutableIntStateOf(7) }
     var alarmMinute by remember { mutableIntStateOf(30) }
     var filterCat by remember { mutableStateOf("all") }
+    var taskToDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    taskToDelete?.let { (id, taskTitle) ->
+        AlertDialog(
+            onDismissRequest = { taskToDelete = null },
+            title = { Text("টাস্ক মুছে ফেলবেন?") },
+            text = { Text("আপনি কি নিশ্চিতভাবে \"$taskTitle\" ডিলিট করতে চান?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteTask(id)
+                        taskToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White)
+                ) { Text("হ্যাঁ, মুছুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { taskToDelete = null }) { Text("বাতিল") }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -211,7 +246,7 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                IconButton(onClick = { viewModel.deleteTask(item.id) }) {
+                                IconButton(onClick = { taskToDelete = item.id to item.title }) {
                                     Icon(Icons.Default.Delete, contentDescription = "Delete task")
                                 }
                             }
@@ -319,6 +354,48 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
     var scanBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var visionQuestion by remember { mutableStateOf("") }
     var clipInput by remember { mutableStateOf("") }
+    var memoryToDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var clipToDelete by remember { mutableStateOf<Long?>(null) }
+
+    memoryToDelete?.let { (id, memTitle) ->
+        AlertDialog(
+            onDismissRequest = { memoryToDelete = null },
+            title = { Text("মেমোরি মুছে ফেলবেন?") },
+            text = { Text("আপনি কি \"$memTitle\" মেমোরি থেকে স্থায়ীভাবে মুছে ফেলতে চান?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteMemory(id)
+                        memoryToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White)
+                ) { Text("হ্যাঁ, মুছুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { memoryToDelete = null }) { Text("বাতিল") }
+            }
+        )
+    }
+
+    clipToDelete?.let { clipId ->
+        AlertDialog(
+            onDismissRequest = { clipToDelete = null },
+            title = { Text("ক্লিপবোর্ড নোট মুছবেন?") },
+            text = { Text("এই সেভ করা টেক্সট স্নিপেটটি ডিলিট করতে চান?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteClipboardSnippet(clipId)
+                        clipToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White)
+                ) { Text("মুছুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { clipToDelete = null }) { Text("বাতিল") }
+            }
+        )
+    }
 
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -433,7 +510,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                                 IconButton(onClick = { viewModel.toggleMemoryPin(m.id, !m.pinned) }) {
                                     Icon(Icons.Default.PushPin, contentDescription = "Pin memory", tint = if (m.pinned) NeonGreen else Color.Gray)
                                 }
-                                IconButton(onClick = { viewModel.deleteMemory(m.id) }) {
+                                IconButton(onClick = { memoryToDelete = m.id to m.title }) {
                                     Icon(Icons.Default.Delete, contentDescription = "Delete memory")
                                 }
                             }
@@ -468,7 +545,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(clip.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { viewModel.deleteClipboardSnippet(clip.id) }) {
+                    IconButton(onClick = { clipToDelete = clip.id }) {
                         Icon(Icons.Default.Delete, contentDescription = "Delete clip")
                     }
                 }
@@ -570,6 +647,27 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
     var amountStr by remember { mutableStateOf("") }
     var txType by remember { mutableStateOf("expense") }
     var category by remember { mutableStateOf("Food") }
+    var txToDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    txToDelete?.let { (id, txTitle) ->
+        AlertDialog(
+            onDismissRequest = { txToDelete = null },
+            title = { Text("লেনদেন মুছে ফেলবেন?") },
+            text = { Text("আপনি কি \"$txTitle\" এন্ট্রিটি মুছে ফেলতে চান?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.deleteTransaction(id)
+                        txToDelete = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White)
+                ) { Text("হ্যাঁ, মুছুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { txToDelete = null }) { Text("বাতিল") }
+            }
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -650,7 +748,7 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
                                     Text("${tx.txType.uppercase()} • ${tx.category}", style = MaterialTheme.typography.labelSmall)
                                 }
                                 Text(String.format(Locale.US, "%.2f", tx.amount), style = MaterialTheme.typography.titleMedium, color = NeonCyan)
-                                IconButton(onClick = { viewModel.deleteTransaction(tx.id) }) {
+                                IconButton(onClick = { txToDelete = tx.id to tx.title }) {
                                     Icon(Icons.Default.Delete, contentDescription = "Delete entry")
                                 }
                             }
@@ -667,6 +765,7 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
 fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
     val researchState by viewModel.researchState.collectAsStateWithLifecycle()
     val hardware by viewModel.hardwareSnapshot.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     var query by remember { mutableStateOf("") }
@@ -680,6 +779,29 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionHeader("Research & AI Command Utilities", "Fact-check, translate, code, write emails & inspect hardware")
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            FilterChip(
+                selected = settings.onlineSearchEnabled,
+                onClick = { viewModel.setOnlineSearchEnabled(!settings.onlineSearchEnabled) },
+                leadingIcon = { Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                label = {
+                    Text(
+                        if (settings.onlineSearchEnabled) "Online Google Search: ON" else "Online Google Search: OFF",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                },
+                modifier = Modifier.testTag("research_online_search_toggle")
+            )
+            StatusPill(
+                text = if (settings.languageCode == "bn") "বাংলা (BD)" else settings.languageCode.uppercase(),
+                color = NeonCyan
+            )
+        }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Research & Fact Check", "Translate (BN/EN/HI)", "AI Coding Assistant", "Social Captions & Hashtags").forEach { m ->
@@ -749,8 +871,22 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val appCheckStatus by viewModel.appCheckStatus.collectAsStateWithLifecycle()
+    val availableVoices by viewModel.availableFemaleVoices.collectAsStateWithLifecycle()
+    val activeVoiceLabel by viewModel.activeVoiceLabel.collectAsStateWithLifecycle()
+    val ttsBackend by viewModel.activeTtsBackend.collectAsStateWithLifecycle()
+    val ttsAvailableLang by viewModel.voiceEngine.ttsAvailableLanguage.collectAsStateWithLifecycle()
+    val currentEmotion by viewModel.currentEmotion.collectAsStateWithLifecycle()
+    val isSpeaking by viewModel.voiceEngine.isSpeaking.collectAsStateWithLifecycle()
+    val screenSharingActive by viewModel.screenSharingActive.collectAsStateWithLifecycle()
+
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
+
+    var speedSlider by remember(settings.voiceSpeed) { mutableFloatStateOf(settings.voiceSpeed) }
+    var pitchSlider by remember(settings.voicePitch) { mutableFloatStateOf(settings.voicePitch) }
+    var volumeSlider by remember(settings.voiceVolume) { mutableFloatStateOf(settings.voiceVolume) }
+    var intensitySlider by remember(settings.emotionIntensity) { mutableFloatStateOf(settings.emotionIntensity) }
 
     Column(
         modifier = Modifier
@@ -759,7 +895,7 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Settings & Personalization", "Theme, language, performance & Google account")
+        SectionHeader("Settings & Personalization", "Bengali voice, emotion tuning, App Check & privacy")
 
         CyberGlassCard(accentColor = NeonCyan) {
             Row(
@@ -767,21 +903,27 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text("Cyberpunk Dark Theme", style = MaterialTheme.typography.titleMedium)
                     Text("Default futuristic obsidian & neon cyan", style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked = settings.darkTheme, onCheckedChange = { viewModel.setDarkTheme(it) })
             }
             Spacer(Modifier.height(10.dp))
-            Text("Preferred Assistant Language", style = MaterialTheme.typography.labelMedium)
+            Text("Default Companion Language (বাংলা (BD) Default)", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("bn" to "বাংলা", "en" to "English", "hi" to "हिन्दी").forEach { (code, label) ->
-                    FilterChip(selected = settings.languageCode == code, onClick = { viewModel.setLanguage(code) }, label = { Text(label) })
+                listOf("bn" to "বাংলা (BD)", "en" to "English", "hi" to "हिन्दी").forEach { (code, label) ->
+                    FilterChip(
+                        selected = settings.languageCode == code,
+                        onClick = { viewModel.setLanguage(code) },
+                        label = { Text(label) }
+                    )
                 }
             }
             Spacer(Modifier.height(10.dp))
             Text("Adaptive Performance Mode", style = MaterialTheme.typography.labelMedium)
+            Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("ultra", "balanced", "battery_saver").forEach { mode ->
                     FilterChip(
@@ -790,6 +932,250 @@ fun SettingsScreen(
                         label = { Text(mode.uppercase()) }
                     )
                 }
+            }
+        }
+
+        // Permanent Female Bengali Voice & Full 11-Emotion Engine Settings
+        CyberGlassCard(accentColor = NeonGreen) {
+            SectionHeader(
+                title = "স্থায়ী বাংলা নারী কণ্ঠ ও ১১টি আবেগ (Voice Engine)",
+                subtitle = "$ttsBackend • সক্রিয় আবেগ: ${currentEmotion.labelBn}",
+                badge = activeVoiceLabel.take(18),
+                badgeColor = NeonGreen
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(ttsAvailableLang, style = MaterialTheme.typography.labelSmall, color = NeonCyan)
+            Spacer(Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("এপে প্রবেশেই কথা বলবে (Auto-Greet)", style = MaterialTheme.typography.bodyMedium)
+                    Text("অ্যাপ ওপেন করার সাথে সাথে মিষ্টি বাংলায় স্বাগত জানাবে", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.autoGreetOnLaunch, onCheckedChange = { viewModel.setAutoGreetOnLaunch(it) })
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Cloud Expressive Female TTS (Gemini)", style = MaterialTheme.typography.bodyMedium)
+                    Text("একই স্থায়ী ১৮ বছরের নারী কণ্ঠে ১১টি বাস্তব আবেগ", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.useCloudEmotionalTts, onCheckedChange = { viewModel.setUseCloudEmotionalTts(it) })
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("উত্তর সবসময় বাংলা কণ্ঠে বলবে (Auto-Speak)", style = MaterialTheme.typography.bodyMedium)
+                    Text("প্রতিটি উত্তর টেক্সট ও মিষ্টি কণ্ঠে শোনাবে", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.autoSpeakReplies, onCheckedChange = { viewModel.setAutoSpeak(it) })
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("কণ্ঠ মিউট রাখুন (Mute Speaker)", style = MaterialTheme.typography.bodyMedium)
+                Switch(checked = settings.voiceMuted, onCheckedChange = { viewModel.setVoiceMuted(it) })
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text("Permanent Female Voice Identity (একই স্থায়ী কণ্ঠ)", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                com.example.voice.BengaliVoiceEngine.PERMANENT_FEMALE_IDENTITIES.forEach { opt ->
+                    FilterChip(
+                        selected = settings.permanentVoiceIdentity == opt.id,
+                        onClick = { viewModel.setPermanentVoiceIdentity(opt.id) },
+                        label = { Text(opt.labelBn) }
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text("Voice Emotion Selection (Auto বা ম্যানুয়াল — ট্যাপ করে টেস্ট করুন)", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(
+                    selected = settings.emotionMode == "AUTO",
+                    onClick = { viewModel.setEmotionMode("AUTO") },
+                    label = { Text("Auto (Context)") }
+                )
+                VoiceEmotion.entries.forEach { emotion ->
+                    FilterChip(
+                        selected = settings.emotionMode == emotion.name,
+                        onClick = {
+                            viewModel.setEmotionMode(emotion.name)
+                            viewModel.testEmotionVoice(emotion)
+                        },
+                        label = { Text("${emotion.labelEn} (${emotion.labelBn.substringBefore(" ")})") }
+                    )
+                }
+            }
+
+            if (availableVoices.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text("Offline Backup Android TTS Female Voice", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = settings.selectedTtsVoiceName.isBlank(),
+                        onClick = { viewModel.setSelectedTtsVoiceName("") },
+                        label = { Text("Auto Sweet Female") }
+                    )
+                    availableVoices.take(6).forEach { v ->
+                        FilterChip(
+                            selected = settings.selectedTtsVoiceName == v.name,
+                            onClick = { viewModel.setSelectedTtsVoiceName(v.name) },
+                            label = { Text(v.displayLabel) }
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Text("Emotion Intensity (আবেগের গভীরতা): ${String.format(Locale.US, "%.2fx", intensitySlider)}", style = MaterialTheme.typography.labelSmall)
+            Slider(
+                value = intensitySlider,
+                onValueChange = { intensitySlider = it },
+                valueRange = 0.50f..1.50f,
+                onValueChangeFinished = { viewModel.setEmotionIntensity(intensitySlider) }
+            )
+
+            Text("Speaking Speed: ${String.format(Locale.US, "%.2fx", speedSlider)}", style = MaterialTheme.typography.labelSmall)
+            Slider(
+                value = speedSlider,
+                onValueChange = { speedSlider = it },
+                valueRange = 0.65f..1.65f,
+                onValueChangeFinished = { viewModel.setVoiceParams(speedSlider, pitchSlider) }
+            )
+
+            Text("Female Pitch (বয়স ও মিষ্টতা): ${String.format(Locale.US, "%.2f", pitchSlider)}", style = MaterialTheme.typography.labelSmall)
+            Slider(
+                value = pitchSlider,
+                onValueChange = { pitchSlider = it },
+                valueRange = 0.80f..1.40f,
+                onValueChangeFinished = { viewModel.setVoiceParams(speedSlider, pitchSlider) }
+            )
+
+            Text("Voice Volume: ${(volumeSlider * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+            Slider(
+                value = volumeSlider,
+                onValueChange = { volumeSlider = it },
+                valueRange = 0.15f..1.00f,
+                onValueChangeFinished = { viewModel.setVoiceVolume(volumeSlider) }
+            )
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val emotion = VoiceEmotion.entries.firstOrNull { it.name == settings.emotionMode } ?: VoiceEmotion.HAPPINESS
+                        viewModel.testEmotionVoice(emotion)
+                    },
+                    modifier = Modifier.weight(1f).testTag("settings_test_voice")
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Test Emotional Voice")
+                }
+                if (isSpeaking) {
+                    Button(
+                        onClick = { viewModel.stopAiSpeakingImmediately() },
+                        colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
+                        modifier = Modifier.testTag("settings_stop_speaking")
+                    ) {
+                        Icon(Icons.Default.Stop, contentDescription = "Stop AI speaking")
+                        Spacer(Modifier.width(4.dp))
+                        Text("Stop")
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = {
+                    val intent = Intent("com.android.settings.TTS_SETTINGS")
+                    runCatching { context.startActivity(intent) }.onFailure {
+                        Toast.makeText(context, "Android TTS Settings খোলা যায়নি", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("Open Android Text-to-Speech Settings (Bengali Voice Pack)") }
+        }
+
+        // Online Search & Screen Safety Card
+        CyberGlassCard(accentColor = ElectricBlue) {
+            SectionHeader("Online Search & Screen Understanding")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Online Internet Search (Google Search)", style = MaterialTheme.typography.bodyMedium)
+                    Text("সর্বশেষ তথ্যের জন্য Google Search ব্যবহার করবে", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.onlineSearchEnabled, onCheckedChange = { viewModel.setOnlineSearchEnabled(it) })
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Screen Sharing Status", style = MaterialTheme.typography.bodyMedium)
+                StatusPill(
+                    text = if (screenSharingActive) "ACTIVE" else "STOPPED",
+                    color = if (screenSharingActive) NeonGreen else NeonCyan
+                )
+            }
+            if (screenSharingActive) {
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = { viewModel.stopScreenSharing() },
+                    colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
+                    modifier = Modifier.fillMaxWidth().testTag("settings_stop_screen_share")
+                ) {
+                    Icon(Icons.Default.StopScreenShare, contentDescription = "Stop screen sharing")
+                    Spacer(Modifier.width(6.dp))
+                    Text("Stop Screen Sharing Immediately")
+                }
+            }
+        }
+
+        // Firebase App Check Health Card (never reveals secrets or raw debug token strings)
+        val appCheckColor = when (appCheckStatus.health) {
+            AppCheckHealth.VERIFIED -> NeonGreen
+            AppCheckHealth.INVALID_OR_UNREGISTERED, AppCheckHealth.ERROR -> CyberRed
+            AppCheckHealth.INITIALIZING, AppCheckHealth.REFRESHING -> CyberAmber
+        }
+        CyberGlassCard(accentColor = appCheckColor) {
+            SectionHeader(
+                title = "Firebase & App Check Health",
+                subtitle = appCheckStatus.providerLabel,
+                badge = appCheckStatus.health.name,
+                badgeColor = appCheckColor
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(appCheckStatus.statusDetail, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(10.dp))
+            FilledTonalButton(
+                onClick = { viewModel.refreshAppCheck() },
+                modifier = Modifier.fillMaxWidth().testTag("settings_refresh_app_check")
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh App Check Token")
+                Spacer(Modifier.width(6.dp))
+                Text("Refresh App Check Token")
             }
         }
 

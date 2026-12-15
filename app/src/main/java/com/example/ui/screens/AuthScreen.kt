@@ -23,6 +23,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,10 @@ import com.example.ui.theme.MidnightNavy
 import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.NeonGreen
 
+import com.example.voice.BengaliVoiceEngine
+import com.example.voice.VoiceEmotion
+import kotlinx.coroutines.delay
+
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit
@@ -58,10 +63,18 @@ fun AuthScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
+    val welcomeVoiceEngine = remember { BengaliVoiceEngine(context.applicationContext) }
 
     var isLoading by remember { mutableStateOf(false) }
     var isAutoChecking by remember { mutableStateOf(true) }
+    var greetedOnAuth by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            welcomeVoiceEngine.release()
+        }
+    }
 
     LaunchedEffect(Unit) {
         attemptAutoSignIn(
@@ -76,6 +89,17 @@ fun AuthScreen(
             },
             scope = scope
         )
+    }
+
+    LaunchedEffect(isAutoChecking) {
+        if (!isAutoChecking && !greetedOnAuth) {
+            greetedOnAuth = true
+            delay(450L)
+            welcomeVoiceEngine.speak(
+                "নমস্কার বন্ধু! আমি জিত এআই আল্ট্রা। গুগল দিয়ে সাইন-ইন করলেই আমরা বাংলায় কথা বলা শুরু করতে পারবো!",
+                emotionOverride = VoiceEmotion.HAPPINESS
+            )
+        }
     }
 
     Box(
@@ -101,7 +125,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Image(
-                painter = painterResource(id = R.drawable.img_jeet_avatar_idle_1797350341275),
+                painter = painterResource(id = R.drawable.img_jeet_avatar_beautiful_1797355189646),
                 contentDescription = "JEET AI Ultra Anime Companion",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

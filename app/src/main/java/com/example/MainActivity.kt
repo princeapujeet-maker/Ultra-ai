@@ -1,6 +1,7 @@
 package com.example
 
 import android.app.Application
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,13 +32,16 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Public
+import androidx.compose.material.icons.filled.ScreenShare
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.StopCircle
+import androidx.compose.material.icons.filled.StopScreenShare
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -95,11 +99,13 @@ import com.example.ui.screens.NotificationsScreen
 import com.example.ui.screens.PermissionPrivacyCenterScreen
 import com.example.ui.screens.PhoneControlScreen
 import com.example.ui.screens.ResearchAndExtrasScreen
+import com.example.ui.screens.ScreenUnderstandingScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SmsAndCommsScreen
 import com.example.ui.screens.VideoStudioScreen
 import com.example.ui.screens.VoiceAssistantScreen
 import com.example.ui.screens.YouTubeStudioScreen
+import com.example.ui.theme.CyberAmber
 import com.example.ui.theme.CyberRed
 import com.example.ui.theme.JeetAiUltraTheme
 import com.example.ui.theme.NeonCyan
@@ -126,7 +132,8 @@ private val PrimaryDestinations = listOf(
 private val AllModuleDestinations = listOf(
     NavItem("home", "Home Dashboard", Icons.Default.Home),
     NavItem("ai_chat", "AI Chat (BN/EN/HI)", Icons.Default.AutoAwesome),
-    NavItem("voice", "Voice Companion", Icons.Default.Mic),
+    NavItem("voice", "Voice Companion (বাংলা)", Icons.Default.Mic),
+    NavItem("screen_share", "Screen Understanding", Icons.Default.ScreenShare),
     NavItem("phone_control", "Phone Control", Icons.Default.PhoneAndroid),
     NavItem("floating", "Floating Assistant", Icons.Default.BubbleChart),
     NavItem("sms_comms", "SMS & Communication", Icons.Default.Sms),
@@ -155,6 +162,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             JeetRootApp()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        configureAppCheck(this, intent)
     }
 }
 
@@ -215,6 +228,9 @@ fun JeetMainShell(
     val snackbarHostState = remember { SnackbarHostState() }
 
     val toastBanner by viewModel.toastBanner.collectAsStateWithLifecycle()
+    val isSpeaking by viewModel.voiceEngine.isSpeaking.collectAsStateWithLifecycle()
+    val screenSharingActive by viewModel.screenSharingActive.collectAsStateWithLifecycle()
+
     LaunchedEffect(toastBanner) {
         toastBanner?.let { msg ->
             snackbarHostState.showSnackbar(msg)
@@ -290,6 +306,30 @@ fun JeetMainShell(
                             }
                         },
                         actions = {
+                            if (isSpeaking) {
+                                IconButton(
+                                    onClick = { viewModel.stopAiSpeakingImmediately() },
+                                    modifier = Modifier.testTag("topbar_stop_speaking")
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.VolumeOff,
+                                        contentDescription = "Stop AI Speaking",
+                                        tint = CyberAmber
+                                    )
+                                }
+                            }
+                            if (screenSharingActive) {
+                                IconButton(
+                                    onClick = { viewModel.stopScreenSharing() },
+                                    modifier = Modifier.testTag("topbar_stop_screen_share")
+                                ) {
+                                    Icon(
+                                        Icons.Default.StopScreenShare,
+                                        contentDescription = "Stop Screen Sharing",
+                                        tint = CyberRed
+                                    )
+                                }
+                            }
                             IconButton(
                                 onClick = { viewModel.emergencyStop() },
                                 modifier = Modifier.testTag("topbar_emergency_stop")
@@ -351,6 +391,7 @@ fun JeetMainShell(
                         }
                         composable("ai_chat") { AiChatScreen(viewModel) }
                         composable("voice") { VoiceAssistantScreen(viewModel) }
+                        composable("screen_share") { ScreenUnderstandingScreen(viewModel) }
                         composable("phone_control") { PhoneControlScreen(viewModel) }
                         composable("floating") { FloatingAssistantScreen(viewModel) }
                         composable("sms_comms") { SmsAndCommsScreen(viewModel) }

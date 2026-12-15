@@ -1,11 +1,13 @@
 package com.example.viewmodel
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -18,6 +20,8 @@ import com.example.automation.ContactEntry
 import com.example.automation.InstalledAppItem
 import com.example.automation.PermissionStatusItem
 import com.example.automation.PhoneAutomationEngine
+import com.example.core.AppCheckCoordinator
+import com.example.core.AppCheckStatus
 import com.example.core.DeviceHardwareSnapshot
 import com.example.core.HardwareDetector
 import com.example.data.local.AppDatabase
@@ -29,16 +33,17 @@ import com.example.data.local.SmartClipboardEntity
 import com.example.data.remote.ActivityLog
 import com.example.data.remote.ChatMessage
 import com.example.data.remote.FinanceTransaction
+import com.example.data.remote.JeetRepository
 import com.example.data.remote.MemoryItem
 import com.example.data.remote.PlannerTask
 import com.example.data.remote.UserProfile
-import com.example.data.remote.JeetRepository
 import com.example.security.CybersecurityAnalyzer
 import com.example.security.DeviceSecurityPosture
 import com.example.security.SecurityScanReport
 import com.example.services.CapturedNotification
 import com.example.services.CompanionServiceBus
 import com.example.services.FloatingCompanionService
+import com.example.services.ScreenCaptureService
 import com.example.services.VoiceCompanionService
 import com.example.studio.ImageBitmapProcessor
 import com.example.studio.ImageEditParams
@@ -49,6 +54,9 @@ import com.example.studio.YouTubeChannelStats
 import com.example.studio.YouTubeVideoSummary
 import com.example.voice.BengaliVoiceEngine
 import com.example.voice.CompanionOrbState
+import com.example.voice.MicLifecycleState
+import com.example.voice.TtsVoiceOption
+import com.example.voice.VoiceEmotion
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -110,6 +118,14 @@ class JeetMainViewModel(
     val settings: StateFlow<LocalAppSettings> = preferencesManager.settingsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), LocalAppSettings())
 
+    val appCheckStatus: StateFlow<AppCheckStatus> = AppCheckCoordinator.status
+    val micState: StateFlow<MicLifecycleState> = voiceEngine.micState
+    val currentEmotion: StateFlow<VoiceEmotion> = voiceEngine.currentEmotion
+    val availableFemaleVoices: StateFlow<List<TtsVoiceOption>> = voiceEngine.availableFemaleVoices
+    val activeVoiceLabel: StateFlow<String> = voiceEngine.activeVoiceLabel
+    val activeTtsBackend: StateFlow<String> = voiceEngine.activeTtsBackend
+    val voiceError: StateFlow<String?> = voiceEngine.voiceError
+
     val profileState: StateFlow<StreamUiState<UserProfile?>> =
         repository.observeProfile(currentUserId).toStreamUiState("Failed to load profile")
 
@@ -145,6 +161,20 @@ class JeetMainViewModel(
     val activeWindowPackage: StateFlow<String> = CompanionServiceBus.activeWindowPackage
     val floatingOverlayRunning: StateFlow<Boolean> = CompanionServiceBus.floatingOverlayRunning
     val voiceServiceRunning: StateFlow<Boolean> = CompanionServiceBus.voiceServiceRunning
+    val screenSharingActive: StateFlow<Boolean> = CompanionServiceBus.screenSharingActive
+    val screenCaptureError: StateFlow<String?> = CompanionServiceBus.screenCaptureError
+
+    private val _twoWayVoiceActive = MutableStateFlow(false)
+    val twoWayVoiceActive: StateFlow<Boolean> = _twoWayVoiceActive.asStateFlow()
+
+    private val _screenUploadConsent = MutableStateFlow(false)
+    val screenUploadConsent: StateFlow<Boolean> = _screenUploadConsent.asStateFlow()
+
+    private val _screenAnalysisState = MutableStateFlow<ActionUiState<String>>(ActionUiState.Idle)
+    val screenAnalysisState: StateFlow<ActionUiState<String>> = _screenAnalysisState.asStateFlow()
+
+    private val _lastScreenPreview = MutableStateFlow<Bitmap?>(null)
+    val lastScreenPreview: StateFlow<Bitmap?> = _lastScreenPreview.asStateFlow()
 
     private val _orbState = MutableStateFlow(CompanionOrbState.IDLE)
     val orbState: StateFlow<CompanionOrbState> = _orbState.asStateFlow()
@@ -218,14 +248,29 @@ class JeetMainViewModel(
     val toastBanner: StateFlow<String?> = _toastBanner.asStateFlow()
 
     private var activeAiJob: Job? = null
+    private var startupGreetingTriggered = false
 
     init {
         viewModelScope.launch {
             repository.ensureUserProfile(userDisplayName)
         }
         viewModelScope.launch {
+            AppCheckCoordinator.refreshToken(forceRefresh = false)
+        }
+        viewModelScope.launch {
             settings.collect { s ->
-                voiceEngine.configureVoice(s.languageCode, s.voiceSpeed, s.voicePitch)
+                voiceEngine.configureVoice(
+                    languageCode = s.languageCode,
+                    speed = s.voiceSpeed,
+                    pitch = s.voicePitch,
+                    volume = s.voiceVolume,
+                    muted = s.voiceMuted,
+                    selectedVoiceName = s.selectedTtsVoiceName,
+                    emotionMode = s.emotionMode,
+                    permanentVoiceIdentity = s.permanentVoiceIdentity,
+                    emotionIntensityValue = s.emotionIntensity,
+                    cloudEmotionalTtsEnabled = s.useCloudEmotionalTts
+                )
             }
         }
         viewModelScope.launch {
@@ -240,11 +285,50 @@ class JeetMainViewModel(
                 else if (_orbState.value == CompanionOrbState.SPEAKING) _orbState.value = CompanionOrbState.IDLE
             }
         }
+        viewModelScope.launch {
+            screenSharingActive.collect { active ->
+                if (!active) {
+                    _screenUploadConsent.value = false
+                    _lastScreenPreview.value = null
+                }
+            }
+        }
         refreshDeviceState()
+        triggerStartupGreetingIfNeeded()
+    }
+
+    fun triggerStartupGreetingIfNeeded() {
+        if (startupGreetingTriggered) return
+        startupGreetingTriggered = true
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(550L)
+            val s = settings.value
+            if (s.autoGreetOnLaunch && !s.voiceMuted && !s.quietHoursEnabled) {
+                val greeting = "নমস্কার $userDisplayName! আমি জিত, আপনার স্থায়ী বাংলা সঙ্গী। কেমন আছেন আজ? বলুন আপনাকে কীভাবে সাহায্য করবো?"
+                val emotion = if (s.emotionMode == "AUTO") VoiceEmotion.HAPPINESS
+                else VoiceEmotion.entries.firstOrNull { it.name == s.emotionMode } ?: VoiceEmotion.HAPPINESS
+                voiceEngine.speak(greeting, emotionOverride = emotion)
+            }
+        }
+    }
+
+    fun testEmotionVoice(emotion: VoiceEmotion) {
+        val sample = BengaliVoiceEngine.sampleBengaliForEmotion(emotion)
+        voiceEngine.speak(sample, emotionOverride = emotion)
     }
 
     fun clearBanner() {
         _toastBanner.value = null
+    }
+
+    fun refreshAppCheck() {
+        viewModelScope.launch {
+            val res = AppCheckCoordinator.refreshToken(forceRefresh = true)
+            _toastBanner.value = res.fold(
+                onSuccess = { "Firebase App Check টোকেন সফলভাবে রিফ্রেশ হয়েছে।" },
+                onFailure = { AppCheckCoordinator.status.value.statusDetail }
+            )
+        }
     }
 
     fun refreshDeviceState() {
@@ -261,21 +345,37 @@ class JeetMainViewModel(
     }
 
     fun emergencyStop() {
+        _twoWayVoiceActive.value = false
         activeAiJob?.cancel()
         voiceEngine.stopListening()
         voiceEngine.stopSpeaking()
+        stopScreenSharing()
         appContext.stopService(Intent(appContext, FloatingCompanionService::class.java))
         appContext.stopService(Intent(appContext, VoiceCompanionService::class.java))
         _orbState.value = CompanionOrbState.WARNING
         _chatStreamingState.value = ActionUiState.Idle
-        _toastBanner.value = "Emergency Stop activated: AI tasks, voice, and floating services halted."
+        _toastBanner.value = "সব অটোমেশন, ভয়েস এবং স্ক্রিন শেয়ারিং বন্ধ করা হয়েছে।"
         viewModelScope.launch {
-            repository.logActivity("System", "Emergency Stop", "warning", "All active automation & voice tasks halted by user.")
+            repository.logActivity("System", "Emergency Stop", "warning", "All active automation, screen sharing & voice tasks halted.")
         }
     }
 
-    // --- Chat & Voice ---
-    fun sendChatMessage(prompt: String, attachedImage: Bitmap? = null, agentTag: String = "companion") {
+    fun stopAiSpeakingImmediately() {
+        _twoWayVoiceActive.value = false
+        voiceEngine.stopSpeaking()
+        if (_orbState.value == CompanionOrbState.SPEAKING) {
+            _orbState.value = CompanionOrbState.IDLE
+        }
+    }
+
+    // --- Chat & Two-Way Voice ---
+    fun sendChatMessage(
+        prompt: String,
+        attachedImage: Bitmap? = null,
+        agentTag: String = "companion",
+        includeSharedScreenIfConsented: Boolean = false,
+        continueVoiceTurn: Boolean = false
+    ) {
         val clean = prompt.trim()
         if (clean.isBlank()) return
 
@@ -284,7 +384,8 @@ class JeetMainViewModel(
             _orbState.value = CompanionOrbState.THINKING
             _chatStreamingState.value = ActionUiState.Loading
 
-            val lang = settings.value.languageCode
+            val s = settings.value
+            val lang = s.languageCode
             repository.addChatMessage("user", clean, agentTag, lang)
 
             val memories = (memoriesState.value as? StreamUiState.Success)?.data
@@ -293,34 +394,80 @@ class JeetMainViewModel(
                 .orEmpty()
 
             val history = (chatsState.value as? StreamUiState.Success)?.data
-                ?.takeLast(10)
+                ?.takeLast(12)
                 ?.map { it.role to it.content }
                 .orEmpty()
 
+            val screenFrame = if (includeSharedScreenIfConsented && screenSharingActive.value && _screenUploadConsent.value) {
+                CompanionServiceBus.getLatestScreenFrameCopy()?.also { _lastScreenPreview.value = it }
+            } else null
+
             try {
-                var latestText = ""
-                aiBrain.streamChatReply(clean, history, memories, lang, attachedImage).collect { accumulated ->
-                    latestText = accumulated
-                    _chatStreamingState.value = ActionUiState.Streaming(accumulated)
+                var rawLatest = ""
+                aiBrain.streamChatReply(
+                    userMessage = clean,
+                    historyPairs = history,
+                    memoryContext = memories,
+                    languageCode = lang,
+                    onlineSearchEnabled = s.onlineSearchEnabled,
+                    attachedImage = attachedImage,
+                    screenBitmap = screenFrame
+                ).collect { accumulated ->
+                    rawLatest = accumulated
+                    val visiblePartial = BengaliVoiceEngine.stripStreamingEmotionPrefix(accumulated)
+                    if (visiblePartial.isNotEmpty()) {
+                        _chatStreamingState.value = ActionUiState.Streaming(visiblePartial)
+                    }
                 }
-                if (latestText.isNotBlank()) {
-                    repository.addChatMessage("model", latestText, agentTag, lang)
-                    _chatStreamingState.value = ActionUiState.Success(latestText)
+
+                if (rawLatest.isNotBlank()) {
+                    val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(rawLatest)
+                    val displayReply = parsed.cleanText.ifBlank { rawLatest }
+                    repository.addChatMessage("model", displayReply, agentTag, lang)
+                    _chatStreamingState.value = ActionUiState.Success(displayReply)
                     _orbState.value = CompanionOrbState.IDLE
-                    if (settings.value.autoSpeakReplies && !settings.value.quietHoursEnabled) {
-                        voiceEngine.speak(latestText)
+
+                    val shouldSpeak = s.autoSpeakReplies && !s.quietHoursEnabled && !s.voiceMuted
+                    if (shouldSpeak) {
+                        val emotionToUse = if (s.emotionMode == "AUTO") parsed.emotion else null
+                        voiceEngine.speak(displayReply, emotionOverride = emotionToUse) {
+                            if (continueVoiceTurn && _twoWayVoiceActive.value && !settings.value.voiceMuted) {
+                                startVoiceTurn(fromTwoWayLoop = true)
+                            }
+                        }
+                    } else if (continueVoiceTurn && _twoWayVoiceActive.value) {
+                        startVoiceTurn(fromTwoWayLoop = true)
                     }
                 } else {
                     _orbState.value = CompanionOrbState.ERROR
-                    _chatStreamingState.value = ActionUiState.Error("Empty response received from Gemini.")
+                    _chatStreamingState.value = ActionUiState.Error("Gemini থেকে খালি উত্তর এসেছে।")
+                    _twoWayVoiceActive.value = false
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e(TAG, "Chat generation failed", e)
                 _orbState.value = CompanionOrbState.ERROR
-                _chatStreamingState.value = ActionUiState.Error(e.localizedMessage ?: "AI request failed.")
+                val errMsg = formatFriendlyAiError(e)
+                _chatStreamingState.value = ActionUiState.Error(errMsg)
+                if (continueVoiceTurn) {
+                    _toastBanner.value = errMsg
+                }
             }
+        }
+    }
+
+    private fun formatFriendlyAiError(e: Throwable): String {
+        val raw = e.localizedMessage.orEmpty()
+        val lower = raw.lowercase()
+        return when {
+            "app check" in lower || ("403" in lower && "token" in lower) ->
+                "Firebase App Check টোকেন ত্রুটি (403): Settings থেকে Refresh App Check চাপুন অথবা নেটওয়ার্ক যাচাই করুন।"
+            "timeout" in lower || "deadline" in lower ->
+                "উত্তর আসতে সময় বেশি লেগেছে (Timeout)। নেটওয়ার্ক পরীক্ষা করে আবার চেষ্টা করুন।"
+            "network" in lower || "unable to resolve host" in lower ->
+                "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে ইন্টারনেট চালু করুন।"
+            else -> raw.ifBlank { "AI অনুরোধ সম্পন্ন করা যায়নি।" }
         }
     }
 
@@ -331,7 +478,13 @@ class JeetMainViewModel(
         }
     }
 
-    fun startVoiceTurn(onTranscriptRouted: (String) -> Unit = {}) {
+    fun startVoiceTurn(
+        fromTwoWayLoop: Boolean = false,
+        onTranscriptRouted: (String) -> Unit = {}
+    ) {
+        if (!fromTwoWayLoop && settings.value.continuousVoice) {
+            _twoWayVoiceActive.value = true
+        }
         val lang = settings.value.languageCode
         voiceEngine.startListening(
             languageCode = lang,
@@ -343,7 +496,13 @@ class JeetMainViewModel(
                     if (custom != null) {
                         executeCustomVoiceCommand(custom)
                     } else {
-                        sendChatMessage(spoken, agentTag = "voice")
+                        val useScreen = screenSharingActive.value && _screenUploadConsent.value
+                        sendChatMessage(
+                            prompt = spoken,
+                            agentTag = "voice",
+                            includeSharedScreenIfConsented = useScreen,
+                            continueVoiceTurn = _twoWayVoiceActive.value
+                        )
                     }
                     onTranscriptRouted(spoken)
                 }
@@ -351,8 +510,22 @@ class JeetMainViewModel(
             onError = { err ->
                 _toastBanner.value = err
                 _orbState.value = CompanionOrbState.WARNING
+                if (fromTwoWayLoop && _twoWayVoiceActive.value) {
+                    _twoWayVoiceActive.value = false
+                }
             }
         )
+    }
+
+    fun toggleTwoWayVoiceConversation(enable: Boolean) {
+        _twoWayVoiceActive.value = enable
+        viewModelScope.launch { preferencesManager.setContinuousVoice(enable) }
+        if (enable) {
+            startVoiceTurn(fromTwoWayLoop = false)
+        } else {
+            voiceEngine.stopListening()
+            voiceEngine.stopSpeaking()
+        }
     }
 
     private fun executeCustomVoiceCommand(cmd: CustomVoiceCommandEntity) {
@@ -380,6 +553,84 @@ class JeetMainViewModel(
 
     fun deleteCustomVoiceCommand(id: Long) {
         viewModelScope.launch { localDb.customVoiceCommandDao().deleteById(id) }
+    }
+
+    // --- Screen Understanding (Official Android MediaProjection) ---
+    fun setScreenUploadConsent(consented: Boolean) {
+        _screenUploadConsent.value = consented
+    }
+
+    fun onScreenCapturePermissionResult(resultCode: Int, data: Intent?) {
+        if (resultCode != Activity.RESULT_OK || data == null) {
+            _toastBanner.value = "স্ক্রিন শেয়ারিং অনুমতি বাতিল করা হয়েছে।"
+            _screenUploadConsent.value = false
+            return
+        }
+        val startIntent = Intent(appContext, ScreenCaptureService::class.java).apply {
+            action = ScreenCaptureService.ACTION_START
+            putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
+            putExtra(ScreenCaptureService.EXTRA_PROJECTION_DATA, data)
+        }
+        ContextCompat.startForegroundService(appContext, startIntent)
+        _screenUploadConsent.value = true
+        _toastBanner.value = "স্ক্রিন শেয়ারিং চালু হয়েছে। শুধুমাত্র আপনার প্রশ্নেই স্ক্রিন বিশ্লেষণ হবে।"
+        viewModelScope.launch {
+            repository.logActivity("Screen", "Started Screen Sharing", "success", "MediaProjection foreground session active")
+        }
+    }
+
+    fun stopScreenSharing() {
+        _screenUploadConsent.value = false
+        _lastScreenPreview.value = null
+        _screenAnalysisState.value = ActionUiState.Idle
+        appContext.stopService(Intent(appContext, ScreenCaptureService::class.java))
+        CompanionServiceBus.setScreenSharingActive(false)
+        _toastBanner.value = "স্ক্রিন শেয়ারিং তাৎক্ষণিকভাবে বন্ধ করা হয়েছে।"
+    }
+
+    fun refreshScreenPreviewSnapshot() {
+        val frame = CompanionServiceBus.getLatestScreenFrameCopy()
+        _lastScreenPreview.value = frame
+        if (frame == null) {
+            _toastBanner.value = "স্ক্রিন ফ্রেম এখনো প্রস্তুত হয়নি—কয়েক সেকেন্ড অপেক্ষা করুন।"
+        }
+    }
+
+    fun analyzeSharedScreen(question: String) {
+        if (!screenSharingActive.value) {
+            _screenAnalysisState.value = ActionUiState.Error("আগে অফিসিয়াল Android অনুমতি দিয়ে Screen Sharing চালু করুন।")
+            return
+        }
+        if (!_screenUploadConsent.value) {
+            _screenAnalysisState.value = ActionUiState.Error("স্ক্রিন পাঠানোর আগে আপনার সম্মতি (Consent) প্রয়োজন।")
+            return
+        }
+        val frame = CompanionServiceBus.getLatestScreenFrameCopy()
+        if (frame == null) {
+            _screenAnalysisState.value = ActionUiState.Error("কোনো স্ক্রিন ফ্রেম পাওয়া যায়নি। আবার চেষ্টা করুন।")
+            return
+        }
+        _lastScreenPreview.value = frame
+        viewModelScope.launch {
+            _orbState.value = CompanionOrbState.THINKING
+            _screenAnalysisState.value = ActionUiState.Loading
+            try {
+                val raw = aiBrain.analyzeScreenContent(frame, question, settings.value.languageCode)
+                val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(raw)
+                val reply = parsed.cleanText.ifBlank { raw }
+                _screenAnalysisState.value = ActionUiState.Success(reply)
+                _orbState.value = CompanionOrbState.IDLE
+                repository.logActivity("Screen", "Analyzed Shared Screen", "success", question.ifBlank { "Screen guidance" }.take(120))
+                if (settings.value.autoSpeakReplies && !settings.value.quietHoursEnabled && !settings.value.voiceMuted) {
+                    voiceEngine.speak(reply, parsed.emotion)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _orbState.value = CompanionOrbState.ERROR
+                _screenAnalysisState.value = ActionUiState.Error(formatFriendlyAiError(e))
+            }
+        }
     }
 
     // --- Memory & Clipboard ---
@@ -442,7 +693,7 @@ class JeetMainViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "Agent planning failed", e)
                 _orbState.value = CompanionOrbState.ERROR
-                _agentPlanState.value = ActionUiState.Error(e.localizedMessage ?: "Agent planning failed.")
+                _agentPlanState.value = ActionUiState.Error(formatFriendlyAiError(e))
             }
         }
     }
@@ -501,7 +752,7 @@ class JeetMainViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "Image generation failed", e)
                 _orbState.value = CompanionOrbState.ERROR
-                _imageGenState.value = ActionUiState.Error(e.localizedMessage ?: "Image generation failed.")
+                _imageGenState.value = ActionUiState.Error(formatFriendlyAiError(e))
             }
         }
     }
@@ -573,7 +824,7 @@ class JeetMainViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "AI image edit failed", e)
                 _orbState.value = CompanionOrbState.ERROR
-                _editorAiState.value = ActionUiState.Error(e.localizedMessage ?: "AI image edit failed.")
+                _editorAiState.value = ActionUiState.Error(formatFriendlyAiError(e))
             }
         }
     }
@@ -609,7 +860,7 @@ class JeetMainViewModel(
                 throw e
             } catch (e: Exception) {
                 _orbState.value = CompanionOrbState.ERROR
-                _videoNarrationScript.value = ActionUiState.Error(e.localizedMessage ?: "Script generation failed.")
+                _videoNarrationScript.value = ActionUiState.Error(formatFriendlyAiError(e))
             }
         }
     }
@@ -628,7 +879,7 @@ class JeetMainViewModel(
             } catch (e: Exception) {
                 Log.e(TAG, "YouTube metadata gen failed", e)
                 _orbState.value = CompanionOrbState.ERROR
-                _youtubeGenState.value = ActionUiState.Error(e.localizedMessage ?: "Metadata generation failed.")
+                _youtubeGenState.value = ActionUiState.Error(formatFriendlyAiError(e))
             }
         }
     }
@@ -663,7 +914,6 @@ class JeetMainViewModel(
                     _youtubeChannelState.value = ActionUiState.Success(channelStats)
                     preferencesManager.setYouTubeConnection(channelStats.title, true)
 
-                    // Fetch recent videos
                     val vidResp = YouTubeAndVideoEngine.youtubeApi.listMyVideos("Bearer ${accessToken.trim()}")
                     if (vidResp.isSuccessful) {
                         val vidRoot = JSONObject(vidResp.body()?.string().orEmpty())
@@ -725,7 +975,7 @@ class JeetMainViewModel(
             _orbState.value = CompanionOrbState.THINKING
             _visionState.value = ActionUiState.Loading
             try {
-                val q = question.ifBlank { "Extract all text (OCR) and explain what is visible in this image in Bengali & English." }
+                val q = question.ifBlank { "এই ছবির সমস্ত লেখা (OCR) বের করো এবং ছবিতে কী আছে তা সহজ বাংলায় বুঝিয়ে বলো।" }
                 val res = aiBrain.analyzeImageMultimodal(bitmap, q)
                 _visionState.value = ActionUiState.Success(res)
                 _orbState.value = CompanionOrbState.IDLE
@@ -733,7 +983,7 @@ class JeetMainViewModel(
                 throw e
             } catch (e: Exception) {
                 _orbState.value = CompanionOrbState.ERROR
-                _visionState.value = ActionUiState.Error(e.localizedMessage ?: "Vision analysis failed.")
+                _visionState.value = ActionUiState.Error(formatFriendlyAiError(e))
             }
         }
     }
@@ -744,12 +994,14 @@ class JeetMainViewModel(
             _orbState.value = CompanionOrbState.THINKING
             _researchState.value = ActionUiState.Loading
             try {
+                val searchOn = settings.value.onlineSearchEnabled
                 val answer = aiBrain.generateQuickText(
-                    """
-                    Provide a structured research & fact-check brief for: "$query".
-                    Clearly separate verified knowledge from assumptions, and state clearly if real-time live web search API is not connected for breaking post-cutoff events.
-                    Language: ${settings.value.languageCode}.
-                    """.trimIndent()
+                    prompt = """
+                    Provide a clear, structured brief for: "$query".
+                    Language: ${settings.value.languageCode} (default natural Bangladeshi Bengali).
+                    Explain complex ideas in simple Bengali and separate verified facts from assumptions.
+                    """.trimIndent(),
+                    useSearch = searchOn
                 )
                 _researchState.value = ActionUiState.Success(answer)
                 _orbState.value = CompanionOrbState.IDLE
@@ -757,7 +1009,7 @@ class JeetMainViewModel(
                 throw e
             } catch (e: Exception) {
                 _orbState.value = CompanionOrbState.ERROR
-                _researchState.value = ActionUiState.Error(e.localizedMessage ?: "Research query failed.")
+                _researchState.value = ActionUiState.Error(formatFriendlyAiError(e))
             }
         }
     }
@@ -817,7 +1069,47 @@ class JeetMainViewModel(
         }
     }
 
+    fun setVoiceVolume(volume: Float) {
+        viewModelScope.launch { preferencesManager.setVoiceVolume(volume) }
+    }
+
+    fun setVoiceMuted(muted: Boolean) {
+        viewModelScope.launch {
+            preferencesManager.setVoiceMuted(muted)
+            if (muted) voiceEngine.stopSpeaking()
+        }
+    }
+
+    fun setSelectedTtsVoiceName(voiceName: String) {
+        viewModelScope.launch { preferencesManager.setSelectedTtsVoiceName(voiceName) }
+    }
+
+    fun setPermanentVoiceIdentity(identity: String) {
+        viewModelScope.launch { preferencesManager.setPermanentVoiceIdentity(identity) }
+    }
+
+    fun setEmotionIntensity(intensity: Float) {
+        viewModelScope.launch { preferencesManager.setEmotionIntensity(intensity) }
+    }
+
+    fun setUseCloudEmotionalTts(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setUseCloudEmotionalTts(enabled) }
+    }
+
+    fun setAutoGreetOnLaunch(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setAutoGreetOnLaunch(enabled) }
+    }
+
+    fun setEmotionMode(mode: String) {
+        viewModelScope.launch { preferencesManager.setEmotionMode(mode) }
+    }
+
+    fun setOnlineSearchEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setOnlineSearchEnabled(enabled) }
+    }
+
     fun setContinuousVoice(enabled: Boolean) {
+        _twoWayVoiceActive.value = enabled
         viewModelScope.launch { preferencesManager.setContinuousVoice(enabled) }
     }
 
@@ -847,10 +1139,10 @@ class JeetMainViewModel(
 
     fun readNotificationAloud(n: CapturedNotification) {
         if (settings.value.privacyMode) {
-            _toastBanner.value = "Privacy Mode is ON: automatic notification reading is muted."
+            _toastBanner.value = "Privacy Mode চালু আছে: নোটিফিকেশন পড়া মিউট করা আছে।"
             return
         }
-        voiceEngine.speak("${n.appName} থেকে ${n.title} বলেছেন: ${n.text}")
+        voiceEngine.speak("${n.appName} থেকে ${n.title} বলেছেন: ${n.text}", VoiceEmotion.NORMAL)
     }
 
     override fun onCleared() {

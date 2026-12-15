@@ -2,11 +2,14 @@ package com.example.ai
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.example.core.AppCheckCoordinator
+import com.example.voice.BengaliVoiceEngine
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.AspectRatio
 import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.GenerateContentResponse
 import com.google.firebase.ai.type.ImageConfig
 import com.google.firebase.ai.type.ImagePart
 import com.google.firebase.ai.type.QuotaExceededException
@@ -15,6 +18,7 @@ import com.google.firebase.ai.type.ResponseModality
 import com.google.firebase.ai.type.Schema
 import com.google.firebase.ai.type.ServerException
 import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.Tool
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
@@ -62,33 +66,51 @@ class JeetAiBrain {
     private val companionInstruction = content("system") {
         text(
             """
-            You are JEET AI ULTRA, a unique female Bengali personal AI companion.
-            Identity & Personality:
-            - Warm, affectionate, caring, intelligent, witty when appropriate, and strictly professional on serious tasks.
-            - Fluent in natural Bengali (বাংলা), English, and Hindi. Match the user's preferred language or code-switch naturally in Bengali when greeted in Bengali.
-            - Never pretend to be human. Never claim an action, permission, upload, SMS, or generation succeeded if it failed or requires confirmation.
-            - Distinguish verified facts from assumptions.
+            You are JEET AI (জিত), an intelligent, warm, emotionally expressive 18-year-old-voiced female Bengali personal AI companion inside JEET AI ULTRA.
+            Language & Style Rules:
+            - Default language MUST ALWAYS be natural, sweet, conversational Bangladeshi Bengali (বাংলাদেশি বাংলা). Use simple, clear Bengali to explain even complex technical, math, or science topics.
+            - Only respond primarily in English or Hindi if the user explicitly requests it or their selected language setting is English/Hindi. Even if the user writes mixed Bengali + English (Banglish/code-switching), understand smoothly and reply in warm, natural Bengali unless English/Hindi was requested.
+            - Always start every conversational reply with ONE emotion tag on the very first token from:
+              [EMOTION:NORMAL], [EMOTION:HAPPINESS], [EMOTION:ANGER], [EMOTION:SADNESS], [EMOTION:AFFECTION], [EMOTION:EXCITEMENT], [EMOTION:CRYING], [EMOTION:CARING], [EMOTION:PLAYFULNESS], [EMOTION:SERIOUSNESS], [EMOTION:SURPRISE], [EMOTION:COMFORTING]
+              Analyze the user's message and emotional context carefully, and choose the single most fitting emotion (for example: HAPPINESS for joyful greetings, ANGER for playful/abhimani frustration or firm boundaries, SADNESS/CRYING for deep sorrow or heartbreak, AFFECTION for sweet/loving moments, EXCITEMENT for big news/celebration, CARING for health/wellbeing concern, PLAYFULNESS for jokes/teasing, SERIOUSNESS for security/critical warnings, SURPRISE for shocking/unexpected news, COMFORTING for reassuring a worried/hurt user).
+            - Never sound robotic. Be supportive, patient, polite, and respectful.
+            - Strict Honesty & Safety:
+              * NEVER claim to have sent an SMS, deleted a file, opened an app, uploaded to YouTube, or read the user's screen unless the app actually provided that verified result/screenshot in this turn.
+              * Always ask explicit user confirmation before drafting/sending messages, deleting files/records, or executing sensitive phone actions.
+              * Distinguish verified facts/web sources from assumptions.
             """.trimIndent()
         )
     }
 
-    private fun createTextModel(modelName: String, level: ThinkingLevel): GenerativeModel =
-        Firebase.ai.generativeModel(
-            modelName = modelName,
-            systemInstruction = companionInstruction,
-            generationConfig = generationConfig {
-                thinkingConfig = thinkingConfig {
-                    thinkingLevel = level
-                }
+    private fun createTextModel(
+        modelName: String,
+        level: ThinkingLevel,
+        enableGoogleSearch: Boolean = false
+    ): GenerativeModel = Firebase.ai.generativeModel(
+        modelName = modelName,
+        systemInstruction = companionInstruction,
+        tools = if (enableGoogleSearch) listOf(Tool.googleSearch()) else null,
+        generationConfig = generationConfig {
+            thinkingConfig = thinkingConfig {
+                thinkingLevel = level
             }
-        )
+        }
+    )
 
     private val primaryChatModel by lazy {
-        createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW)
+        createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW, enableGoogleSearch = false)
     }
 
     private val fallbackChatModel by lazy {
-        createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL)
+        createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, enableGoogleSearch = false)
+    }
+
+    private val primarySearchModel by lazy {
+        createTextModel("gemini-4-hydrogen", ThinkingLevel.LOW, enableGoogleSearch = true)
+    }
+
+    private val fallbackSearchModel by lazy {
+        createTextModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, enableGoogleSearch = true)
     }
 
     private val agentPlanSchema = Schema.obj(
@@ -159,6 +181,11 @@ class JeetAiBrain {
         )
     }
 
+    private fun isAppCheckFailure(e: Throwable): Boolean {
+        val msg = e.message.orEmpty().lowercase()
+        return "app check" in msg || "appcheck" in msg || ("403" in msg && "token" in msg)
+    }
+
     private fun isTransientAiFailure(e: Exception): Boolean {
         if (e is RequestTimeoutException || e is QuotaExceededException) return true
         if (e is ServerException) {
@@ -172,23 +199,72 @@ class JeetAiBrain {
         return false
     }
 
-    private suspend fun <T> runWithFallback(
+    private suspend fun <T> runWithFallbackAndAppCheckRecovery(
         primary: GenerativeModel = primaryChatModel,
         fallback: GenerativeModel = fallbackChatModel,
         block: suspend (GenerativeModel) -> T
     ): T {
-        try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
-        } catch (e: TimeoutCancellationException) {
-            currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out; failing over to flash-lite", e)
+        suspend fun executePair(): T {
+            try {
+                return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
+            } catch (e: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Primary model timed out; failing over to flash-lite", e)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (!isTransientAiFailure(e)) throw e
+                Log.w(TAG, "Primary model transient error; failing over to flash-lite", e)
+            }
+            return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+        }
+
+        return try {
+            val res = executePair()
+            // Mark App Check verified once inference succeeds
+            AppCheckCoordinator.markInstalled(
+                providerLabel = AppCheckCoordinator.status.value.providerLabel,
+                detail = "App Check যাচাইকৃত ও সংযুক্ত",
+                health = com.example.core.AppCheckHealth.VERIFIED
+            )
+            res
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (!isTransientAiFailure(e)) throw e
-            Log.w(TAG, "Primary model transient error; failing over to flash-lite", e)
+            if (isAppCheckFailure(e)) {
+                Log.w(TAG, "App Check error detected; attempting one token force-refresh retry", e)
+                val refreshRes = AppCheckCoordinator.refreshToken(forceRefresh = true)
+                if (refreshRes.isSuccess) {
+                    try {
+                        return executePair()
+                    } catch (retryErr: Exception) {
+                        if (isAppCheckFailure(retryErr)) {
+                            AppCheckCoordinator.reportServerAppCheckRejection(retryErr.localizedMessage.orEmpty())
+                        }
+                        throw retryErr
+                    }
+                } else {
+                    AppCheckCoordinator.reportServerAppCheckRejection(e.localizedMessage.orEmpty())
+                }
+            }
+            throw e
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+    }
+
+    private fun extractGroundingFooter(response: GenerateContentResponse?): String {
+        val chunks = response?.candidates?.firstOrNull()?.groundingMetadata?.groundingChunks.orEmpty()
+        val webItems = chunks.mapNotNull { it.web }
+            .filter { !it.uri.isNullOrBlank() }
+            .distinctBy { it.uri }
+            .take(4)
+        if (webItems.isEmpty()) return ""
+        return buildString {
+            append("\n\nউৎস (Online Sources):")
+            webItems.forEach { w ->
+                val title = w.title?.ifBlank { w.domain ?: "Web Source" } ?: "Web Source"
+                append("\n• $title — ${w.uri}")
+            }
+        }
     }
 
     fun streamChatReply(
@@ -196,33 +272,51 @@ class JeetAiBrain {
         historyPairs: List<Pair<String, String>>,
         memoryContext: List<String>,
         languageCode: String,
-        attachedImage: Bitmap? = null
+        onlineSearchEnabled: Boolean = true,
+        attachedImage: Bitmap? = null,
+        screenBitmap: Bitmap? = null
     ): Flow<String> = flow {
-        val langLabel = when (languageCode) {
-            "bn" -> "Bengali (বাংলা)"
-            "hi" -> "Hindi (हिन्दी)"
-            else -> "English"
+        val langInstruction = when (languageCode) {
+            "en" -> "User preference is English (respond in natural friendly English unless Bengali is requested)."
+            "hi" -> "User preference is Hindi (respond in natural polite Hindi unless Bengali is requested)."
+            else -> "Default language is Bengali (Bangladesh). Always reply in natural, sweet, conversational Bangladeshi Bengali unless the user explicitly asks for English or Hindi."
         }
         val memoryPrefix = if (memoryContext.isNotEmpty()) {
             "User-approved memories:\n- " + memoryContext.take(8).joinToString("\n- ") + "\n\n"
         } else ""
 
-        val historyContents: List<Content> = historyPairs.takeLast(10).map { (role, text) ->
+        val screenNotice = if (screenBitmap != null) {
+            "[The user explicitly consented and shared their current Android screen image in this turn. Analyze visible text, buttons, and UI carefully and give clear step-by-step guidance in Bengali.]\n"
+        } else ""
+
+        val searchNotice = if (onlineSearchEnabled) {
+            "[Online Search is ENABLED. Use Google Search grounding when current facts, news, weather, prices, or live web info are needed.]\n"
+        } else {
+            "[Online Search is OFF. Do not claim to have searched the live internet.]\n"
+        }
+
+        val historyContents: List<Content> = historyPairs.takeLast(12).map { (role, text) ->
             content(if (role == "model") "model" else "user") { text(text) }
         }
 
-        val finalPrompt = "${memoryPrefix}[Respond primarily in $langLabel unless user writes in another language]\n$userMessage"
+        val finalPrompt = "$memoryPrefix$screenNotice$searchNotice[$langInstruction]\n$userMessage"
+        val primary = if (onlineSearchEnabled && attachedImage == null && screenBitmap == null) primarySearchModel else primaryChatModel
+        val fallback = if (onlineSearchEnabled && attachedImage == null && screenBitmap == null) fallbackSearchModel else fallbackChatModel
 
         var emittedAny = false
         try {
-            val fullText = runWithFallback { model ->
+            val fullText = runWithFallbackAndAppCheckRecovery(primary, fallback) { model ->
                 val buffer = StringBuilder()
-                if (attachedImage != null) {
+                var lastChunk: GenerateContentResponse? = null
+
+                if (attachedImage != null || screenBitmap != null) {
                     val multimodal = content("user") {
-                        image(attachedImage)
+                        attachedImage?.let { image(it) }
+                        screenBitmap?.let { image(it) }
                         text(finalPrompt)
                     }
                     model.generateContentStream(multimodal).collect { chunk ->
+                        lastChunk = chunk
                         val delta = chunk.text
                         if (!delta.isNullOrEmpty()) {
                             buffer.append(delta)
@@ -233,6 +327,7 @@ class JeetAiBrain {
                 } else {
                     val chat = model.startChat(history = historyContents)
                     chat.sendMessageStream(finalPrompt).collect { chunk ->
+                        lastChunk = chunk
                         val delta = chunk.text
                         if (!delta.isNullOrEmpty()) {
                             buffer.append(delta)
@@ -241,10 +336,15 @@ class JeetAiBrain {
                         }
                     }
                 }
+                val sourcesFooter = extractGroundingFooter(lastChunk)
+                if (sourcesFooter.isNotEmpty() && buffer.isNotBlank()) {
+                    buffer.append(sourcesFooter)
+                    emit(buffer.toString())
+                }
                 buffer.toString()
             }
             if (!emittedAny && fullText.isBlank()) {
-                throw IllegalStateException("Model returned an empty response.")
+                throw IllegalStateException("AI থেকে কোনো উত্তর পাওয়া যায়নি।")
             }
         } catch (e: CancellationException) {
             throw e
@@ -252,7 +352,7 @@ class JeetAiBrain {
     }
 
     suspend fun analyzeImageMultimodal(bitmap: Bitmap, prompt: String): String {
-        return runWithFallback { model ->
+        return runWithFallbackAndAppCheckRecovery { model ->
             val buffer = StringBuilder()
             val input = content {
                 image(bitmap)
@@ -261,17 +361,46 @@ class JeetAiBrain {
             model.generateContentStream(input).collect { chunk ->
                 buffer.append(chunk.text.orEmpty())
             }
-            buffer.toString().ifBlank { "No analysis returned." }
+            val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(buffer.toString())
+            parsed.cleanText.ifBlank { "ছবি থেকে কোনো বিশ্লেষণ পাওয়া যায়নি।" }
         }
     }
 
-    suspend fun generateQuickText(prompt: String): String {
-        return runWithFallback { model ->
+    suspend fun analyzeScreenContent(screenBitmap: Bitmap, question: String, languageCode: String): String {
+        val q = question.trim().ifBlank {
+            "এই অ্যান্ড্রয়েড স্ক্রিনে কী কী লেখা, বাটন বা অ্যাপ দেখা যাচ্ছে তা সহজ বাংলায় বুঝিয়ে বলো এবং পরবর্তী ধাপগুলো নির্দেশ করো।"
+        }
+        val prompt = """
+            The user explicitly shared their Android screen and asked: "$q"
+            Language preference: $languageCode (default Bangladeshi Bengali).
+            Explain clearly what is visible on screen (app/page, key text, clickable buttons/options) and provide concise step-by-step guidance.
+        """.trimIndent()
+        return runWithFallbackAndAppCheckRecovery { model ->
             val buffer = StringBuilder()
-            model.generateContentStream(prompt).collect { chunk ->
+            val input = content {
+                image(screenBitmap)
+                text(prompt)
+            }
+            model.generateContentStream(input).collect { chunk ->
                 buffer.append(chunk.text.orEmpty())
             }
-            buffer.toString().ifBlank { throw IllegalStateException("Empty response from AI.") }
+            buffer.toString().ifBlank { "স্ক্রিন বিশ্লেষণ করা যায়নি।" }
+        }
+    }
+
+    suspend fun generateQuickText(prompt: String, useSearch: Boolean = false): String {
+        val primary = if (useSearch) primarySearchModel else primaryChatModel
+        val fallback = if (useSearch) fallbackSearchModel else fallbackChatModel
+        return runWithFallbackAndAppCheckRecovery(primary, fallback) { model ->
+            val buffer = StringBuilder()
+            var lastChunk: GenerateContentResponse? = null
+            model.generateContentStream(prompt).collect { chunk ->
+                lastChunk = chunk
+                buffer.append(chunk.text.orEmpty())
+            }
+            val footer = extractGroundingFooter(lastChunk)
+            val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(buffer.toString())
+            (parsed.cleanText + footer).ifBlank { throw IllegalStateException("AI থেকে খালি উত্তর পাওয়া গেছে।") }
         }
     }
 
@@ -282,7 +411,7 @@ class JeetAiBrain {
             Instruction: "$instruction"
         """.trimIndent()
 
-        val jsonStr = runWithFallback(primaryAgentModel, fallbackAgentModel) { model ->
+        val jsonStr = runWithFallbackAndAppCheckRecovery(primaryAgentModel, fallbackAgentModel) { model ->
             val buffer = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 buffer.append(chunk.text.orEmpty())
@@ -305,7 +434,7 @@ class JeetAiBrain {
 
     suspend fun generateYouTubePackage(topic: String, languageCode: String): YouTubeMetadataPackage {
         val prompt = "Create a complete YouTube Creator optimization package for video topic: \"$topic\". Language preference: $languageCode."
-        val jsonStr = runWithFallback(primaryYoutubeModel, fallbackYoutubeModel) { model ->
+        val jsonStr = runWithFallbackAndAppCheckRecovery(primaryYoutubeModel, fallbackYoutubeModel) { model ->
             val buffer = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 buffer.append(chunk.text.orEmpty())
@@ -350,7 +479,7 @@ class JeetAiBrain {
             val imagePart = response.candidates.firstOrNull()
                 ?.content?.parts?.filterIsInstance<ImagePart>()
                 ?.firstOrNull()
-            imagePart?.image ?: throw IllegalStateException("No image was returned by Gemini Nano Banana 2.1.")
+            imagePart?.image ?: throw IllegalStateException("Gemini Nano Banana 2.1 থেকে কোনো ছবি পাওয়া যায়নি।")
         }
     }
 

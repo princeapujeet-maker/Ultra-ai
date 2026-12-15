@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
@@ -61,6 +62,8 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTop"
+            android:resizeableActivity="true"
             android:theme="@style/Theme.MyApplication"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -80,7 +83,7 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!-- Compliant Foreground Service for User-Initiated Voice / Floating Overlay -->
+        <!-- Compliant Foreground Service for User-Initiated Voice / Floating Overlay / Screen Understanding -->
         <service
             android:name=".services.FloatingCompanionService"
             android:exported="false"
@@ -94,6 +97,11 @@
             android:name=".services.VoiceCompanionService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <service
+            android:name=".services.ScreenCaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- Optional User-Enabled Notification Intelligence Listener -->
         <service

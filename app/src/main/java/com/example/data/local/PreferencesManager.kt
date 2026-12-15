@@ -13,9 +13,18 @@ private val Context.dataStore by preferencesDataStore(name = "jeet_ai_ultra_pref
 
 data class LocalAppSettings(
     val darkTheme: Boolean = true,
-    val languageCode: String = "bn",
+    val languageCode: String = "bn", // Always defaults to Bengali (Bangladesh)
+    val permanentVoiceIdentity: String = "Aoede", // Locked youthful 18yo sweet female identity
+    val emotionIntensity: Float = 1.0f, // 0.5f (subtle) to 1.5f (deep expressive)
+    val useCloudEmotionalTts: Boolean = true,
+    val autoGreetOnLaunch: Boolean = true,
     val voiceSpeed: Float = 1.0f,
-    val voicePitch: Float = 1.05f,
+    val voicePitch: Float = 1.10f, // Youthful, sweet female tone baseline
+    val voiceVolume: Float = 1.0f,
+    val voiceMuted: Boolean = false,
+    val selectedTtsVoiceName: String = "",
+    val emotionMode: String = "AUTO", // AUTO or one of VoiceEmotion enum names
+    val onlineSearchEnabled: Boolean = true,
     val continuousVoice: Boolean = false,
     val autoSpeakReplies: Boolean = true,
     val backgroundVoiceService: Boolean = false,
@@ -31,8 +40,17 @@ class PreferencesManager(private val context: Context) {
     private object Keys {
         val DARK_THEME = booleanPreferencesKey("dark_theme")
         val LANGUAGE = stringPreferencesKey("language_code")
+        val PERMANENT_VOICE_ID = stringPreferencesKey("permanent_voice_identity")
+        val EMOTION_INTENSITY = floatPreferencesKey("emotion_intensity")
+        val USE_CLOUD_TTS = booleanPreferencesKey("use_cloud_emotional_tts")
+        val AUTO_GREET_ON_LAUNCH = booleanPreferencesKey("auto_greet_on_launch")
         val VOICE_SPEED = floatPreferencesKey("voice_speed")
         val VOICE_PITCH = floatPreferencesKey("voice_pitch")
+        val VOICE_VOLUME = floatPreferencesKey("voice_volume")
+        val VOICE_MUTED = booleanPreferencesKey("voice_muted")
+        val SELECTED_TTS_VOICE = stringPreferencesKey("selected_tts_voice")
+        val EMOTION_MODE = stringPreferencesKey("emotion_mode")
+        val ONLINE_SEARCH = booleanPreferencesKey("online_search_enabled")
         val CONTINUOUS_VOICE = booleanPreferencesKey("continuous_voice")
         val AUTO_SPEAK = booleanPreferencesKey("auto_speak")
         val BG_VOICE_SERVICE = booleanPreferencesKey("bg_voice_service")
@@ -48,8 +66,17 @@ class PreferencesManager(private val context: Context) {
         LocalAppSettings(
             darkTheme = prefs[Keys.DARK_THEME] ?: true,
             languageCode = prefs[Keys.LANGUAGE] ?: "bn",
+            permanentVoiceIdentity = prefs[Keys.PERMANENT_VOICE_ID] ?: "Aoede",
+            emotionIntensity = prefs[Keys.EMOTION_INTENSITY] ?: 1.0f,
+            useCloudEmotionalTts = prefs[Keys.USE_CLOUD_TTS] ?: true,
+            autoGreetOnLaunch = prefs[Keys.AUTO_GREET_ON_LAUNCH] ?: true,
             voiceSpeed = prefs[Keys.VOICE_SPEED] ?: 1.0f,
-            voicePitch = prefs[Keys.VOICE_PITCH] ?: 1.05f,
+            voicePitch = prefs[Keys.VOICE_PITCH] ?: 1.10f,
+            voiceVolume = prefs[Keys.VOICE_VOLUME] ?: 1.0f,
+            voiceMuted = prefs[Keys.VOICE_MUTED] ?: false,
+            selectedTtsVoiceName = prefs[Keys.SELECTED_TTS_VOICE] ?: "",
+            emotionMode = prefs[Keys.EMOTION_MODE] ?: "AUTO",
+            onlineSearchEnabled = prefs[Keys.ONLINE_SEARCH] ?: true,
             continuousVoice = prefs[Keys.CONTINUOUS_VOICE] ?: false,
             autoSpeakReplies = prefs[Keys.AUTO_SPEAK] ?: true,
             backgroundVoiceService = prefs[Keys.BG_VOICE_SERVICE] ?: false,
@@ -70,11 +97,47 @@ class PreferencesManager(private val context: Context) {
         context.dataStore.edit { it[Keys.LANGUAGE] = code }
     }
 
+    suspend fun setPermanentVoiceIdentity(identity: String) {
+        context.dataStore.edit { it[Keys.PERMANENT_VOICE_ID] = identity.ifBlank { "Aoede" } }
+    }
+
+    suspend fun setEmotionIntensity(intensity: Float) {
+        context.dataStore.edit { it[Keys.EMOTION_INTENSITY] = intensity.coerceIn(0.5f, 1.5f) }
+    }
+
+    suspend fun setUseCloudEmotionalTts(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.USE_CLOUD_TTS] = enabled }
+    }
+
+    suspend fun setAutoGreetOnLaunch(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_GREET_ON_LAUNCH] = enabled }
+    }
+
     suspend fun setVoiceParams(speed: Float, pitch: Float) {
         context.dataStore.edit {
-            it[Keys.VOICE_SPEED] = speed.coerceIn(0.5f, 2.2f)
-            it[Keys.VOICE_PITCH] = pitch.coerceIn(0.6f, 1.8f)
+            it[Keys.VOICE_SPEED] = speed.coerceIn(0.6f, 1.8f)
+            it[Keys.VOICE_PITCH] = pitch.coerceIn(0.7f, 1.5f)
         }
+    }
+
+    suspend fun setVoiceVolume(volume: Float) {
+        context.dataStore.edit { it[Keys.VOICE_VOLUME] = volume.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setVoiceMuted(muted: Boolean) {
+        context.dataStore.edit { it[Keys.VOICE_MUTED] = muted }
+    }
+
+    suspend fun setSelectedTtsVoiceName(voiceName: String) {
+        context.dataStore.edit { it[Keys.SELECTED_TTS_VOICE] = voiceName }
+    }
+
+    suspend fun setEmotionMode(mode: String) {
+        context.dataStore.edit { it[Keys.EMOTION_MODE] = mode }
+    }
+
+    suspend fun setOnlineSearchEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.ONLINE_SEARCH] = enabled }
     }
 
     suspend fun setContinuousVoice(enabled: Boolean) {
