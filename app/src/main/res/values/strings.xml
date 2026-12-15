@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">Jeet AI Ultra</string>
+    <string name="notification_listener_label">Jeet AI Notification Reader</string>
+    <string name="accessibility_service_label">Jeet AI Phone Automation</string>
+    <string name="accessibility_service_desc">User-approved assistant navigation, screen reading, and safe action automation when explicitly activated.</string>
+    <string name="auth_subtitle">Your Phone. Your Life. Your Intelligence.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="emergency_stop">Emergency Stop</string>
+</resources>

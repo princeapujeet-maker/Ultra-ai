@@ -1,0 +1,6 @@
+{
+  "name": "Jeet AI Ultra",
+  "description": "Futuristic Bengali female personal AI companion with voice, phone automation, creative image/video/thumbnail studio, YouTube management, cybersecurity, personal life & finance hubs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
