@@ -126,7 +126,7 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Image(
-                painter = painterResource(id = R.drawable.img_jeet_avatar_beautiful_1797355189646),
+                painter = painterResource(id = R.drawable.img_maya_avatar),
                 contentDescription = "মায়া AI নারী সঙ্গী",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

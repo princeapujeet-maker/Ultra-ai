@@ -282,7 +282,7 @@ fun JeetAnimeAvatarOrb(
             }
 
             Image(
-                painter = painterResource(id = R.drawable.img_jeet_avatar_beautiful_1797355189646),
+                painter = painterResource(id = R.drawable.img_maya_avatar),
                 contentDescription = "মায়া AI নারী সঙ্গী অবতার",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier

@@ -575,7 +575,7 @@ class FloatingCompanionService : Service() {
         }
 
         val avatarIcon = ImageView(this).apply {
-            setImageResource(R.drawable.img_jeet_avatar_beautiful_1797355189646)
+            setImageResource(R.drawable.img_maya_avatar)
             scaleType = ImageView.ScaleType.CENTER_CROP
             layoutParams = LinearLayout.LayoutParams(86, 86)
             clipToOutline = true
