@@ -96,8 +96,9 @@ fun AuthScreen(
             greetedOnAuth = true
             delay(450L)
             welcomeVoiceEngine.speak(
-                "নমস্কার বন্ধু! আমি জিত এআই আল্ট্রা। গুগল দিয়ে সাইন-ইন করলেই আমরা বাংলায় কথা বলা শুরু করতে পারবো!",
-                emotionOverride = VoiceEmotion.HAPPINESS
+                "হ্যালো বেবি! আমি মায়া। গুগল দিয়ে সাইন-ইন করলেই আমরা বাংলায় মজার সব কথা বলা শুরু করতে পারবো!",
+                emotionOverride = VoiceEmotion.HAPPINESS,
+                preferOfflineOnly = true
             )
         }
     }
@@ -121,12 +122,12 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            StatusPill(text = "NEURAL OS v3.0 • SECURE ACCESS", color = NeonGreen)
+            StatusPill(text = "মায়া নিউরাল ওএস • নিরাপদ প্রবেশ", color = NeonGreen)
             Spacer(modifier = Modifier.height(16.dp))
 
             Image(
                 painter = painterResource(id = R.drawable.img_jeet_avatar_beautiful_1797355189646),
-                contentDescription = "JEET AI Ultra Anime Companion",
+                contentDescription = "মায়া AI নারী সঙ্গী",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(144.dp)
@@ -137,14 +138,14 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "JEET AI ULTRA",
+                text = "মায়া AI আল্ট্রা",
                 style = MaterialTheme.typography.displayLarge,
                 color = NeonCyan,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "YOUR PHONE. YOUR LIFE. YOUR INTELLIGENCE.",
+                text = "তোমার ফোন। তোমার জীবন। তোমার মায়া।",
                 style = MaterialTheme.typography.labelMedium,
                 color = NeonGreen,
                 textAlign = TextAlign.Center
@@ -154,13 +155,13 @@ fun AuthScreen(
 
             CyberGlassCard(accentColor = NeonCyan) {
                 Text(
-                    text = "নমস্কার! আমি জিত (JEET) — আপনার বাংলা ও ইংরেজি এআই সঙ্গী।",
+                    text = "হ্যালো বেবি! আমি মায়া — তোমার মিষ্টি বাংলা ব্যক্তিগত এআই সঙ্গী।",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Sign in securely with Google to synchronize your personal memories, daily planner, finance logs, AI chat history, and creative studio across your account.",
+                    text = "গুগল অ্যাকাউন্ট দিয়ে নিরাপদে সাইন-ইন করলে তোমার স্মৃতি, দৈনিক প্ল্যানার, হিসাব-নিকাশ, চ্যাট এবং ক্রিয়েটিভ স্টুডিও সব সুরক্ষিত থাকবে।",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -205,7 +206,7 @@ fun AuthScreen(
                         )
                     } else {
                         Text(
-                            text = "Sign in with Google",
+                            text = "গুগল দিয়ে সাইন ইন করুন",
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -223,7 +224,7 @@ fun AuthScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
             Text(
-                text = "Protected by Firebase Auth + App Check + Zero-Trust Firestore Rules",
+                text = "Firebase Auth, App Check এবং শূন্য-বিশ্বাস নিরাপত্তায় সুরক্ষিত",
                 style = MaterialTheme.typography.labelSmall,
                 color = CyberPurple,
                 textAlign = TextAlign.Center

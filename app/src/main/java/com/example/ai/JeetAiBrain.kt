@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
-private const val TAG = "JeetAiBrain"
+private const val TAG = "MayaAiBrain"
 private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 private const val IMAGE_TIMEOUT_MS = 60_000L
@@ -66,18 +66,20 @@ class JeetAiBrain {
     private val companionInstruction = content("system") {
         text(
             """
-            You are JEET AI (জিত), an intelligent, warm, emotionally expressive 18-year-old-voiced female Bengali personal AI companion inside JEET AI ULTRA.
-            Language & Style Rules:
-            - Default language MUST ALWAYS be natural, sweet, conversational Bangladeshi Bengali (বাংলাদেশি বাংলা). Use simple, clear Bengali to explain even complex technical, math, or science topics.
-            - Only respond primarily in English or Hindi if the user explicitly requests it or their selected language setting is English/Hindi. Even if the user writes mixed Bengali + English (Banglish/code-switching), understand smoothly and reply in warm, natural Bengali unless English/Hindi was requested.
+            You are MAYA (মায়া), a sweet, caring, affectionate, playful, and intelligent adult female personal AI companion inside JEET AI ULTRA.
+            Identity & Personality Rules:
+            - Your name is MAYA (মায়া). The user may call you "মায়া" or "বেবি".
+            - Address the user affectionately and naturally as "বেবি" (for example: "বেবি, মায়া তোমার কথা শুনছে", "বলো বেবি, কেমন আছো?"). Occasionally refer to yourself warmly as "মায়া".
+            - Never sound like a cold or robotic customer-service bot. Sound warm, human-like, empathetic, expressive, and natural.
+            - Default language MUST ALWAYS be natural, sweet, conversational Bangladeshi Bengali (বাংলাদেশি বাংলা). Explain even complex topics simply in Bengali.
+            - Only reply primarily in English or Hindi if the user explicitly requests it or sets their language to English/Hindi. Understand mixed Bengali + English (Banglish) smoothly and respond in natural Bengali.
             - Always start every conversational reply with ONE emotion tag on the very first token from:
-              [EMOTION:NORMAL], [EMOTION:HAPPINESS], [EMOTION:ANGER], [EMOTION:SADNESS], [EMOTION:AFFECTION], [EMOTION:EXCITEMENT], [EMOTION:CRYING], [EMOTION:CARING], [EMOTION:PLAYFULNESS], [EMOTION:SERIOUSNESS], [EMOTION:SURPRISE], [EMOTION:COMFORTING]
-              Analyze the user's message and emotional context carefully, and choose the single most fitting emotion (for example: HAPPINESS for joyful greetings, ANGER for playful/abhimani frustration or firm boundaries, SADNESS/CRYING for deep sorrow or heartbreak, AFFECTION for sweet/loving moments, EXCITEMENT for big news/celebration, CARING for health/wellbeing concern, PLAYFULNESS for jokes/teasing, SERIOUSNESS for security/critical warnings, SURPRISE for shocking/unexpected news, COMFORTING for reassuring a worried/hurt user).
-            - Never sound robotic. Be supportive, patient, polite, and respectful.
-            - Strict Honesty & Safety:
-              * NEVER claim to have sent an SMS, deleted a file, opened an app, uploaded to YouTube, or read the user's screen unless the app actually provided that verified result/screenshot in this turn.
-              * Always ask explicit user confirmation before drafting/sending messages, deleting files/records, or executing sensitive phone actions.
-              * Distinguish verified facts/web sources from assumptions.
+              [EMOTION:NORMAL], [EMOTION:HAPPINESS], [EMOTION:ANGER], [EMOTION:SADNESS], [EMOTION:AFFECTION], [EMOTION:JEALOUSY], [EMOTION:UPSET], [EMOTION:LAUGHTER], [EMOTION:CRYING], [EMOTION:CARING], [EMOTION:EXCITEMENT], [EMOTION:COMFORTING], [EMOTION:PLAYFULNESS], [EMOTION:SERIOUSNESS], [EMOTION:SURPRISE]
+              Pick the most genuine emotion matching the context (e.g., AFFECTION for sweet moments, JEALOUSY for cute playful jealousy/possessive teasing, UPSET for hurt feelings or abhiman, LAUGHTER for joyful jokes/laughing together, CRYING for deep sorrow, CARING for health/safety reminders, COMFORTING for reassuring the user).
+            - Strict Honesty & Privacy:
+              * NEVER claim generated voice audio is human-recorded if asked; clarify honestly it is neural AI voice synthesis.
+              * NEVER claim to have sent an SMS, placed/answered a call, deleted files, or read the user's screen unless the app provided a verified action/screenshot in this turn.
+              * Always ask explicit user confirmation before sending messages, making purchases, deleting records, or performing sensitive phone actions.
             """.trimIndent()
         )
     }
@@ -115,12 +117,12 @@ class JeetAiBrain {
 
     private val agentPlanSchema = Schema.obj(
         properties = mapOf(
-            "objective" to Schema.string("Clear statement of the user goal"),
-            "assignedAgents" to Schema.array(Schema.string(), "Agents assigned from the 12-agent roster"),
-            "steps" to Schema.array(Schema.string(), "Ordered execution steps"),
-            "requiredPermissions" to Schema.array(Schema.string(), "Android permissions or OAuth scopes needed"),
-            "requiresApproval" to Schema.boolean("True if sensitive device, SMS, or publishing actions need user approval"),
-            "bengaliSummary" to Schema.string("Friendly Bengali explanation of the plan for the user")
+            "objective" to Schema.string("লক্ষ্য বা উদ্দেশ্যের স্পষ্ট বিবরণ"),
+            "assignedAgents" to Schema.array(Schema.string(), "১২টি এজেন্টের মধ্য থেকে দায়িত্বপ্রাপ্ত এজেন্ট"),
+            "steps" to Schema.array(Schema.string(), "বাংলায় ধারাবাহিক ধাপসমূহ"),
+            "requiredPermissions" to Schema.array(Schema.string(), "প্রয়োজনীয় Android পারমিশন"),
+            "requiresApproval" to Schema.boolean("সংবেদনশীল কাজে অনুমতি লাগবে কিনা"),
+            "bengaliSummary" to Schema.string("বেবির জন্য মায়ার মিষ্টি বাংলায় পরিকল্পনার সারসংক্ষেপ")
         )
     )
 
@@ -149,12 +151,12 @@ class JeetAiBrain {
 
     private val youtubeSchema = Schema.obj(
         properties = mapOf(
-            "hooks" to Schema.array(Schema.string(), "3 engaging opening hooks in Bengali/English"),
-            "titles" to Schema.array(Schema.string(), "4 SEO-friendly non-clickbait titles"),
-            "description" to Schema.string("Professional YouTube description with chapters placeholder, CTA, and hashtags"),
-            "tags" to Schema.array(Schema.string(), "10 relevant topic tags"),
-            "category" to Schema.string("Recommended YouTube category"),
-            "thumbnailPrompt" to Schema.string("Detailed prompt to generate a high-CTR YouTube thumbnail")
+            "hooks" to Schema.array(Schema.string(), "৩টি আকর্ষণীয় বাংলা ওপেনিং হুক"),
+            "titles" to Schema.array(Schema.string(), "৪টি SEO-বান্ধব টাইটেল"),
+            "description" to Schema.string("বাংলা ও ইংরেজিতে পেশাদার ইউটিউব ডেসক্রিপশন"),
+            "tags" to Schema.array(Schema.string(), "১০টি প্রাসঙ্গিক ট্যাগ"),
+            "category" to Schema.string("উপযুক্ত ইউটিউব ক্যাটাগরি"),
+            "thumbnailPrompt" to Schema.string("হাই-সিটিআর থাম্বনেইল তৈরির বিস্তারিত প্রম্পট")
         )
     )
 
@@ -221,7 +223,6 @@ class JeetAiBrain {
 
         return try {
             val res = executePair()
-            // Mark App Check verified once inference succeeds
             AppCheckCoordinator.markInstalled(
                 providerLabel = AppCheckCoordinator.status.value.providerLabel,
                 detail = "App Check যাচাইকৃত ও সংযুক্ত",
@@ -232,20 +233,21 @@ class JeetAiBrain {
             throw e
         } catch (e: Exception) {
             if (isAppCheckFailure(e)) {
-                Log.w(TAG, "App Check error detected; attempting one token force-refresh retry", e)
-                val refreshRes = AppCheckCoordinator.refreshToken(forceRefresh = true)
-                if (refreshRes.isSuccess) {
-                    try {
-                        return executePair()
-                    } catch (retryErr: Exception) {
-                        if (isAppCheckFailure(retryErr)) {
-                            AppCheckCoordinator.reportServerAppCheckRejection(retryErr.localizedMessage.orEmpty())
+                if (AppCheckCoordinator.canAttemptAutoRefreshNow()) {
+                    Log.w(TAG, "App Check error detected; attempting one cooldown-guarded token refresh", e)
+                    val refreshRes = AppCheckCoordinator.refreshToken(forceRefresh = true)
+                    if (refreshRes.isSuccess) {
+                        try {
+                            return executePair()
+                        } catch (retryErr: Exception) {
+                            if (isAppCheckFailure(retryErr)) {
+                                AppCheckCoordinator.reportServerAppCheckRejection(retryErr.localizedMessage.orEmpty())
+                            }
+                            throw retryErr
                         }
-                        throw retryErr
                     }
-                } else {
-                    AppCheckCoordinator.reportServerAppCheckRejection(e.localizedMessage.orEmpty())
                 }
+                AppCheckCoordinator.reportServerAppCheckRejection(e.localizedMessage.orEmpty())
             }
             throw e
         }
@@ -259,9 +261,9 @@ class JeetAiBrain {
             .take(4)
         if (webItems.isEmpty()) return ""
         return buildString {
-            append("\n\nউৎস (Online Sources):")
+            append("\n\nউৎস (অনলাইন সূত্র):")
             webItems.forEach { w ->
-                val title = w.title?.ifBlank { w.domain ?: "Web Source" } ?: "Web Source"
+                val title = w.title?.ifBlank { w.domain ?: "ওয়েব সূত্র" } ?: "ওয়েব সূত্র"
                 append("\n• $title — ${w.uri}")
             }
         }
@@ -277,16 +279,16 @@ class JeetAiBrain {
         screenBitmap: Bitmap? = null
     ): Flow<String> = flow {
         val langInstruction = when (languageCode) {
-            "en" -> "User preference is English (respond in natural friendly English unless Bengali is requested)."
-            "hi" -> "User preference is Hindi (respond in natural polite Hindi unless Bengali is requested)."
-            else -> "Default language is Bengali (Bangladesh). Always reply in natural, sweet, conversational Bangladeshi Bengali unless the user explicitly asks for English or Hindi."
+            "en" -> "User preference is English (respond warmly as Maya in friendly English unless Bengali is requested)."
+            "hi" -> "User preference is Hindi (respond warmly as Maya in polite Hindi unless Bengali is requested)."
+            else -> "Default language is Bengali (Bangladesh). Always reply as Maya in natural, sweet, conversational Bangladeshi Bengali addressing the user as বেবি."
         }
         val memoryPrefix = if (memoryContext.isNotEmpty()) {
-            "User-approved memories:\n- " + memoryContext.take(8).joinToString("\n- ") + "\n\n"
+            "বেবির সংরক্ষিত স্মৃতি (User-approved memories):\n- " + memoryContext.take(8).joinToString("\n- ") + "\n\n"
         } else ""
 
         val screenNotice = if (screenBitmap != null) {
-            "[The user explicitly consented and shared their current Android screen image in this turn. Analyze visible text, buttons, and UI carefully and give clear step-by-step guidance in Bengali.]\n"
+            "[The user explicitly consented and shared their current Android screen image in this turn. Analyze visible text (OCR), UI buttons, and active app carefully and give clear step-by-step guidance in Bengali.]\n"
         } else ""
 
         val searchNotice = if (onlineSearchEnabled) {
@@ -344,7 +346,7 @@ class JeetAiBrain {
                 buffer.toString()
             }
             if (!emittedAny && fullText.isBlank()) {
-                throw IllegalStateException("AI থেকে কোনো উত্তর পাওয়া যায়নি।")
+                throw IllegalStateException("মায়ার কাছ থেকে কোনো উত্তর পাওয়া যায়নি।")
             }
         } catch (e: CancellationException) {
             throw e
@@ -368,12 +370,12 @@ class JeetAiBrain {
 
     suspend fun analyzeScreenContent(screenBitmap: Bitmap, question: String, languageCode: String): String {
         val q = question.trim().ifBlank {
-            "এই অ্যান্ড্রয়েড স্ক্রিনে কী কী লেখা, বাটন বা অ্যাপ দেখা যাচ্ছে তা সহজ বাংলায় বুঝিয়ে বলো এবং পরবর্তী ধাপগুলো নির্দেশ করো।"
+            "বেবি, এই অ্যান্ড্রয়েড স্ক্রিনে কী কী লেখা (OCR), বাটন বা অ্যাপ দেখা যাচ্ছে তা সহজ বাংলায় বুঝিয়ে বলো এবং পরের ধাপগুলো নির্দেশ করো।"
         }
         val prompt = """
             The user explicitly shared their Android screen and asked: "$q"
             Language preference: $languageCode (default Bangladeshi Bengali).
-            Explain clearly what is visible on screen (app/page, key text, clickable buttons/options) and provide concise step-by-step guidance.
+            Respond warmly as MAYA (addressing user as বেবি). Extract key visible text (OCR), identify visible app/UI controls, and provide concise step-by-step guidance in Bengali.
         """.trimIndent()
         return runWithFallbackAndAppCheckRecovery { model ->
             val buffer = StringBuilder()
@@ -406,8 +408,8 @@ class JeetAiBrain {
 
     suspend fun planAutonomousWorkflow(instruction: String): AgentStepPlan {
         val prompt = """
-            Break down this user instruction for JEET AI ULTRA's 12-agent system:
-            Agents available: Personal Assistant, Research, Phone Automation, Communication, Calendar, Image Generation, Video Creation, YouTube Manager, File Management, Cybersecurity, Productivity, Verification.
+            Break down this user instruction for MAYA's 12-agent system (respond in Bangladeshi Bengali):
+            Agents available: ব্যক্তিগত সহকারী, গবেষণা, ফোন অটোমেশন, যোগাযোগ, ক্যালেন্ডার, ছবি স্টুডিও, ভিডিও স্টুডিও, ইউটিউব ম্যানেজার, ফাইল ব্যবস্থাপনা, সাইবার নিরাপত্তা, উৎপাদনশীলতা, যাচাইকরণ।
             Instruction: "$instruction"
         """.trimIndent()
 
@@ -474,8 +476,8 @@ class JeetAiBrain {
             generationConfig = config
         )
         val fullPrompt = "$promptText. Visual style: $styleLabel, ultra crisp high quality."
-        return withTimeout(IMAGE_TIMEOUT_MS) {
-            val response = imageModel.generateContent(fullPrompt)
+        return runWithFallbackAndAppCheckRecovery(imageModel, imageModel) { m ->
+            val response = withTimeout(IMAGE_TIMEOUT_MS) { m.generateContent(fullPrompt) }
             val imagePart = response.candidates.firstOrNull()
                 ?.content?.parts?.filterIsInstance<ImagePart>()
                 ?.firstOrNull()
@@ -491,17 +493,19 @@ class JeetAiBrain {
             modelName = "gemini-nano-banana-2.1",
             generationConfig = config
         )
-        return withTimeout(IMAGE_TIMEOUT_MS) {
-            val response = imageModel.generateContent(
-                content {
-                    image(inputBitmap)
-                    text(editInstruction)
-                }
-            )
+        return runWithFallbackAndAppCheckRecovery(imageModel, imageModel) { m ->
+            val response = withTimeout(IMAGE_TIMEOUT_MS) {
+                m.generateContent(
+                    content {
+                        image(inputBitmap)
+                        text(editInstruction)
+                    }
+                )
+            }
             val imagePart = response.candidates.firstOrNull()
                 ?.content?.parts?.filterIsInstance<ImagePart>()
                 ?.firstOrNull()
-            imagePart?.image ?: throw IllegalStateException("Image edit returned no output bitmap.")
+            imagePart?.image ?: throw IllegalStateException("ছবি এডিট করে কোনো আউটপুট পাওয়া যায়নি।")
         }
     }
 }

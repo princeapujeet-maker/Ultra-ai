@@ -1,20 +1,25 @@
 package com.example
 
+import com.example.automation.PersonalTaskRouter
 import com.example.voice.BengaliVoiceEngine
 import com.example.voice.VoiceEmotion
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExampleUnitTest {
 
     @Test
-    fun parseEmotionTag_extractsAll11EmotionsAndAliasesCleanly() {
+    fun parseEmotionTag_extractsAll15EmotionsAndAliasesCleanly() {
         val cases = listOf(
             "[EMOTION:HAPPINESS] আজ খুব ভালো লাগছে!" to VoiceEmotion.HAPPINESS,
             "[EMOTION:ANGER] আমি কিন্তু রাগ করছি!" to VoiceEmotion.ANGER,
             "[EMOTION:SADNESS] মনটা ভালো নেই।" to VoiceEmotion.SADNESS,
-            "[EMOTION:AFFECTION] তুমি আমার প্রিয় বন্ধু।" to VoiceEmotion.AFFECTION,
+            "[EMOTION:AFFECTION] তুমি আমার প্রিয় বেবি।" to VoiceEmotion.AFFECTION,
+            "[EMOTION:JEALOUSY] অন্য কারো সাথে কথা বললে মায়ার হিংসা হয় কিন্তু!" to VoiceEmotion.JEALOUSY,
+            "[EMOTION:UPSET] বেবি, মায়া কিন্তু একটু মন খারাপ করেছে।" to VoiceEmotion.UPSET,
+            "[EMOTION:LAUGHTER] হাহাহা, দারুণ বলেছ!" to VoiceEmotion.LAUGHTER,
             "[EMOTION:EXCITEMENT] বাহ দারুণ খবর!" to VoiceEmotion.EXCITEMENT,
             "[EMOTION:CRYING] খুব কষ্ট হচ্ছে শুনে।" to VoiceEmotion.CRYING,
             "[EMOTION:CARING] নিজের যত্ন নেবে।" to VoiceEmotion.CARING,
@@ -29,6 +34,7 @@ class ExampleUnitTest {
             assertEquals(expected, parsed.emotion)
             assertTrue(!parsed.cleanText.startsWith("[EMOTION"))
         }
+        assertEquals(15, VoiceEmotion.entries.size)
     }
 
     @Test
@@ -46,12 +52,12 @@ class ExampleUnitTest {
             BengaliVoiceEngine.parseEmotionAndCleanText("ওমা সত্যি নাকি! কী দারুণ চমক দিলে!").emotion
         )
         assertEquals(
-            VoiceEmotion.PLAYFULNESS,
-            BengaliVoiceEngine.parseEmotionAndCleanText("হিহি, আজ বেশ মজার দুষ্টুমি হলো!").emotion
+            VoiceEmotion.LAUGHTER,
+            BengaliVoiceEngine.parseEmotionAndCleanText("হাহাহা! এটা শুনে খুব হাসি পাচ্ছে।").emotion
         )
         assertEquals(
             VoiceEmotion.AFFECTION,
-            BengaliVoiceEngine.parseEmotionAndCleanText("জ্যোৎস্না রাতের মিষ্টি একটা গল্প শুনাই তোমাকে।").emotion
+            BengaliVoiceEngine.parseEmotionAndCleanText("বেবি, তোমাকে অনেক ভালোবাসি।").emotion
         )
     }
 
@@ -68,8 +74,17 @@ class ExampleUnitTest {
     fun stripStreamingEmotionPrefix_hidesIncompleteAndCompletedTag() {
         assertEquals("", BengaliVoiceEngine.stripStreamingEmotionPrefix("[EMOTION:COMFORT"))
         assertEquals(
-            "হ্যালো বন্ধু!",
-            BengaliVoiceEngine.stripStreamingEmotionPrefix("[EMOTION:HAPPINESS] হ্যালো বন্ধু!")
+            "হ্যালো বেবি!",
+            BengaliVoiceEngine.stripStreamingEmotionPrefix("[EMOTION:HAPPINESS] হ্যালো বেবি!")
         )
+    }
+
+    @Test
+    fun personalTaskRouter_evaluatesBengaliAndAsciiMathOffline() {
+        assertEquals("25", PersonalTaskRouter.evaluateSimpleMath("১৫ + ১০ কত?"))
+        assertEquals("48", PersonalTaskRouter.evaluateSimpleMath("12 × 4"))
+        assertEquals("4.50", PersonalTaskRouter.evaluateSimpleMath("9 ÷ 2"))
+        assertEquals("শূন্য দিয়ে ভাগ করা যায় না।", PersonalTaskRouter.evaluateSimpleMath("10 / 0"))
+        assertNull(PersonalTaskRouter.evaluateSimpleMath("কেমন আছো বেবি?"))
     }
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -87,9 +88,13 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
     var appSearch by remember { mutableStateOf("") }
     var webUrl by remember { mutableStateOf("https://") }
     var actionFeedback by remember { mutableStateOf<String?>(null) }
+    var batteryOptIgnored by remember {
+        mutableStateOf(PhoneAutomationEngine.isBatteryOptimizationIgnored(context))
+    }
 
     LaunchedEffect(Unit) {
         viewModel.refreshDeviceState()
+        batteryOptIgnored = PhoneAutomationEngine.isBatteryOptimizationIgnored(context)
     }
 
     Column(
@@ -104,15 +109,15 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SectionHeader("Phone Control Center", "Android intents, apps & accessibility")
+            SectionHeader("ফোন কন্ট্রোল সেন্টার", "অ্যাপ চালু, সেটিংস, ব্যাটারি ও অ্যাক্সেসিবিলিটি")
             Button(
                 onClick = { viewModel.emergencyStop() },
                 colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                 modifier = Modifier.testTag("phone_emergency_stop")
             ) {
-                Icon(Icons.Default.StopCircle, contentDescription = "Emergency Stop")
+                Icon(Icons.Default.StopCircle, contentDescription = "জরুরি স্টপ")
                 Spacer(Modifier.width(4.dp))
-                Text("STOP")
+                Text("থামান")
             }
         }
 
@@ -120,10 +125,47 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
             StatusPill(text = actionFeedback!!, color = NeonCyan)
         }
 
-        // Granted vs Missing Permissions Summary
+        // ২৪ ঘণ্টা ব্যাকগ্রাউন্ড ও ব্যাটারি অপটিমাইজেশন অবস্থা
+        CyberGlassCard(accentColor = if (batteryOptIgnored) NeonGreen else CyberAmber) {
+            SectionHeader(
+                title = "২৪ ঘণ্টা ব্যাকগ্রাউন্ড ও ব্যাটারি অপটিমাইজেশন",
+                subtitle = "কিছু ফোনে সিস্টেম ব্যাটারি সেভার ব্যাকগ্রাউন্ড সার্ভিস থামিয়ে দিতে পারে",
+                badge = if (batteryOptIgnored) "সীমামুক্ত" else "সীমাবদ্ধ হতে পারে",
+                badgeColor = if (batteryOptIgnored) NeonGreen else CyberAmber
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "মায়াকে অন্য অ্যাপের মধ্যেও নিরবচ্ছিন্ন রাখতে চাইলে ব্যাটারি অপটিমাইজেশন থেকে ‘সীমাহীন (Unrestricted)’ করে রাখুন।",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = {
+                        val reqIntent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        runCatching { context.startActivity(reqIntent) }.onFailure {
+                            PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("ব্যাটারি সেটিংস খুলুন") }
+                OutlinedButton(
+                    onClick = {
+                        batteryOptIgnored = PhoneAutomationEngine.isBatteryOptimizationIgnored(context)
+                        viewModel.refreshDeviceState()
+                    }
+                ) { Text("রিফ্রেশ") }
+            }
+        }
+
+        // অনুমতির তালিকা
         CyberGlassCard(accentColor = NeonGreen) {
             val grantedCount = permissions.count { it.granted }
-            SectionHeader("Permission Audit", "$grantedCount / ${permissions.size} granted", badge = "LIVE CHECK")
+            SectionHeader("অনুমতি যাচাই", "$grantedCount / ${permissions.size}টি সক্রিয়", badge = "সরাসরি অবস্থা")
             Spacer(Modifier.height(6.dp))
             permissions.forEach { p ->
                 Row(
@@ -132,69 +174,69 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
                 ) {
                     Text(p.title, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     StatusPill(
-                        text = if (p.granted) "GRANTED" else "MISSING",
+                        text = if (p.granted) "সক্রিয়" else "অনুমতি নেই",
                         color = if (p.granted) NeonGreen else CyberAmber
                     )
                 }
             }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { viewModel.refreshDeviceState() }, modifier = Modifier.fillMaxWidth()) {
-                Text("Re-verify Android Permissions")
+                Text("সব অনুমতি আবার যাচাই করুন")
             }
         }
 
-        // Accessibility Service Status & Safe Actions
+        // অ্যাক্সেসিবিলিটি অটোমেশন
         CyberGlassCard(accentColor = CyberPurple) {
             SectionHeader(
-                title = "Accessibility Automation",
-                subtitle = "Active Window: $activeWindow",
-                badge = if (accessibilityActive) "ENABLED" else "DISABLED",
+                title = "অ্যাক্সেসিবিলিটি অটোমেশন",
+                subtitle = "সক্রিয় অ্যাপ: $activeWindow",
+                badge = if (accessibilityActive) "সক্রিয়" else "বন্ধ",
                 badgeColor = if (accessibilityActive) NeonGreen else CyberAmber
             )
             Spacer(Modifier.height(8.dp))
             if (!accessibilityActive) {
                 Text(
-                    "Enable Jeet AI Phone Automation in Android Accessibility Settings to unlock safe global navigation (Back, Home, Recents).",
+                    "নিরাপদ গ্লোবাল নেভিগেশন (পিছনে, হোম, রিসেন্ট অ্যাপ) ব্যবহারের জন্য Android Accessibility সেটিংস থেকে ‘মায়া ফোন অটোমেশন’ চালু করুন।",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
                 Button(
                     onClick = { PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_ACCESSIBILITY_SETTINGS) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Open Accessibility Settings") }
+                ) { Text("অ্যাক্সেসিবিলিটি সেটিংস খুলুন") }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilledTonalButton(onClick = {
                         CompanionServiceBus.accessibilityServiceInstance?.triggerGlobalActionSafe(AccessibilityService.GLOBAL_ACTION_BACK)
-                    }) { Text("Back") }
+                    }) { Text("পিছনে") }
                     FilledTonalButton(onClick = {
                         CompanionServiceBus.accessibilityServiceInstance?.triggerGlobalActionSafe(AccessibilityService.GLOBAL_ACTION_HOME)
-                    }) { Text("Home") }
+                    }) { Text("হোম") }
                     FilledTonalButton(onClick = {
                         CompanionServiceBus.accessibilityServiceInstance?.triggerGlobalActionSafe(AccessibilityService.GLOBAL_ACTION_RECENTS)
-                    }) { Text("Recents") }
+                    }) { Text("রিসেন্ট") }
                 }
             }
         }
 
-        // System Settings & Website Launcher
+        // সিস্টেম সেটিংস ও ওয়েব ব্রাউজার
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("System Settings & Web Launcher")
+            SectionHeader("সিস্টেম সেটিংস ও ওয়েবসাইট")
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = { PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_WIFI_SETTINGS) }) {
                     Icon(Icons.Default.Settings, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
-                    Text("Wi-Fi")
+                    Text("ওয়াই-ফাই")
                 }
                 FilledTonalButton(onClick = { PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_BLUETOOTH_SETTINGS) }) {
-                    Text("Bluetooth")
+                    Text("ব্লুটুথ")
                 }
                 FilledTonalButton(onClick = { PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_DISPLAY_SETTINGS) }) {
-                    Text("Display")
+                    Text("ডিসপ্লে")
                 }
                 FilledTonalButton(onClick = { PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_SETTINGS) }) {
-                    Text("All Settings")
+                    Text("সব সেটিংস")
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -202,31 +244,31 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
                 OutlinedTextField(
                     value = webUrl,
                     onValueChange = { webUrl = it },
-                    label = { Text("Open Website URL") },
+                    label = { Text("ওয়েবসাইটের ঠিকানা (URL)") },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = {
                     val ok = PhoneAutomationEngine.openUrl(context, webUrl)
-                    actionFeedback = if (ok) "Opened browser for $webUrl" else "Could not open URL."
-                }) { Text("Go") }
+                    actionFeedback = if (ok) "ব্রাউজারে $webUrl খোলা হয়েছে" else "ওয়েবসাইট খোলা যায়নি।"
+                }) { Text("খুলুন") }
             }
         }
 
-        // Installed Applications Search & Launch
+        // ইনস্টল করা অ্যাপসমূহ
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("Installed Apps (${apps.size})")
+            SectionHeader("ফোনের অ্যাপসমূহ (${apps.size})")
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = appSearch,
                 onValueChange = { appSearch = it },
-                label = { Text("Search installed apps...") },
+                label = { Text("অ্যাপ খুঁজুন (যেমন: Messenger, Facebook)...") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             val filtered = apps.filter { it.appName.contains(appSearch, ignoreCase = true) }.take(15)
             if (filtered.isEmpty()) {
-                Text("No matching apps found via launcher query.", style = MaterialTheme.typography.bodySmall)
+                Text("মিলে যাওয়া কোনো অ্যাপ পাওয়া যায়নি।", style = MaterialTheme.typography.bodySmall)
             } else {
                 filtered.forEach { app ->
                     Row(
@@ -240,23 +282,23 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
                         }
                         FilledTonalButton(onClick = {
                             val ok = PhoneAutomationEngine.launchApp(context, app.packageName)
-                            actionFeedback = if (ok) "Launched ${app.appName}" else "Unable to launch ${app.appName}"
+                            actionFeedback = if (ok) "${app.appName} ওপেন হয়েছে" else "${app.appName} ওপেন করা যায়নি"
                         }) {
-                            Icon(Icons.Default.Launch, contentDescription = "Launch ${app.appName}")
+                            Icon(Icons.Default.Launch, contentDescription = "${app.appName} খুলুন")
                             Spacer(Modifier.width(4.dp))
-                            Text("Open")
+                            Text("খুলুন")
                         }
                     }
                 }
             }
         }
 
-        // Automation Logs
+        // অটোমেশন লগ
         CyberGlassCard(accentColor = NeonGreen) {
-            SectionHeader("Automation Activity Logs")
+            SectionHeader("কার্যক্রম লগ")
             val logs = (logsState as? StreamUiState.Success)?.data.orEmpty().take(8)
             if (logs.isEmpty()) {
-                Text("No logs yet.", style = MaterialTheme.typography.bodySmall)
+                Text("এখনো কোনো লগ নেই।", style = MaterialTheme.typography.bodySmall)
             } else {
                 logs.forEach { l ->
                     Text("[${l.module}] ${l.action} (${l.status})", style = MaterialTheme.typography.labelSmall)
@@ -279,16 +321,16 @@ fun FloatingAssistantScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Floating AI Companion", "Movable Cyberpunk Orb & Quick Overlay")
+        SectionHeader("ভাসমান মায়া বাবল ও ওভারলে", "ফেসবুক, মেসেঞ্জার, ইউটিউব বা যেকোনো অ্যাপের উপর মায়ার সাথে কথা বলো")
 
         CyberGlassCard(accentColor = NeonCyan) {
             StatusPill(
-                text = if (canOverlay) "OVERLAY PERMISSION GRANTED" else "OVERLAY PERMISSION REQUIRED",
+                text = if (canOverlay) "ওভারলে অনুমতি সক্রিয় আছে" else "ওভারলে অনুমতি প্রয়োজন",
                 color = if (canOverlay) NeonGreen else CyberAmber
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "Important Disclosure: Granting 'Display Over Other Apps' (SYSTEM_ALERT_WINDOW) lets Jeet show a movable floating orb on your screen for fast voice/chat access. Overlay permission alone does NOT grant control over other apps.",
+                "সুবিধা ও নিরাপত্তা: 'Display Over Other Apps' অনুমতি দিলে ফোনের পর্দায় মায়ার একটি সুন্দর গোল বাবল ভাসবে। ফেসবুক, মেসেঞ্জার, ইউটিউব, ক্রোম বা হোয়াটসঅ্যাপ ব্যবহার করার সময়ও বাবলে ট্যাপ করে বড় চ্যাট প্যানেল খুলে বাংলায় কথা বা টেক্সট করতে পারবে। ওভারলে অনুমতি কখনোই গোপনে অন্য অ্যাপ নিয়ন্ত্রণ করে না।",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -299,12 +341,12 @@ fun FloatingAssistantScreen(viewModel: JeetMainViewModel) {
                         PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Grant Overlay Permission in Android Settings") }
+                ) { Text("সেটিংস থেকে ওভারলে অনুমতি দিন") }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = { canOverlay = Settings.canDrawOverlays(context) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Refresh Overlay Status") }
+                ) { Text("অনুমতির অবস্থা রিফ্রেশ করুন") }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
@@ -314,7 +356,7 @@ fun FloatingAssistantScreen(viewModel: JeetMainViewModel) {
                         enabled = !overlayRunning,
                         colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = CyberObsidian),
                         modifier = Modifier.weight(1f).height(48.dp)
-                    ) { Text("Activate Floating Orb") }
+                    ) { Text("ভাসমান বাবল চালু করুন") }
 
                     OutlinedButton(
                         onClick = {
@@ -322,7 +364,7 @@ fun FloatingAssistantScreen(viewModel: JeetMainViewModel) {
                         },
                         enabled = overlayRunning,
                         modifier = Modifier.weight(1f).height(48.dp)
-                    ) { Text("Close Orb") }
+                    ) { Text("বাবল বন্ধ করুন") }
                 }
             }
         }
@@ -346,29 +388,29 @@ fun SmsAndCommsScreen(viewModel: JeetMainViewModel) {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) viewModel.searchContacts(contactQuery)
-        else statusMessage = "Contacts permission denied. Enter phone number manually."
+        else statusMessage = "কন্টাক্ট অনুমতি দেওয়া হয়নি। নিচে ফোন নম্বর নিজে লিখুন।"
     }
 
     if (showConfirmSms) {
         AlertDialog(
             onDismissRequest = { showConfirmSms = false },
-            title = { Text("Confirm SMS Draft") },
+            title = { Text("এসএমএস পাঠানোর আগে যাচাই") },
             text = {
-                Text("Recipient: $phoneTarget\n\nMessage:\n$smsBody\n\nJeet will open your default SMS app so you can verify and tap Send. Jeet never sends SMS silently.")
+                Text("প্রাপক: $phoneTarget\n\nবার্তা:\n$smsBody\n\nমায়া তোমার ফোনের এসএমএস অ্যাপ খুলে দেবে যাতে তুমি দেখে নিজে পাঠাতে পারো। মায়া কখনো গোপনে এসএমএস পাঠায় না।")
             },
             confirmButton = {
                 Button(onClick = {
                     showConfirmSms = false
                     val ok = PhoneAutomationEngine.openSmsComposer(context, phoneTarget, smsBody)
                     statusMessage = if (ok) {
-                        "Opened SMS app with pre-filled message to $phoneTarget. Final send occurs in your SMS app."
+                        "$phoneTarget নম্বরে খসড়া বার্তাসহ এসএমএস অ্যাপ খোলা হয়েছে।"
                     } else {
-                        "No SMS app available on this device."
+                        "ফোনে কোনো এসএমএস অ্যাপ পাওয়া যায়নি।"
                     }
-                }) { Text("Open SMS Composer") }
+                }) { Text("এসএমএস অ্যাপ খুলুন") }
             },
             dismissButton = {
-                TextButton(onClick = { showConfirmSms = false }) { Text("Cancel") }
+                TextButton(onClick = { showConfirmSms = false }) { Text("বাতিল") }
             }
         )
     }
@@ -380,21 +422,21 @@ fun SmsAndCommsScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("SMS & Communication Hub", "Bengali voice drafting, contacts, calls & email")
+        SectionHeader("এসএমএস ও যোগাযোগ কেন্দ্র", "কন্টাক্ট খোঁজা, কল ডায়ালার, এসএমএস ও ইমেইল খসড়া")
 
         if (!statusMessage.isNullOrBlank()) {
             StatusPill(text = statusMessage!!, color = NeonCyan)
         }
 
-        // Contact Lookup
+        // কন্টাক্ট অনুসন্ধান
         CyberGlassCard(accentColor = NeonGreen) {
-            SectionHeader("Contact Search")
+            SectionHeader("কন্টাক্ট খুঁজুন")
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = contactQuery,
                     onValueChange = { contactQuery = it },
-                    label = { Text("Search name...") },
+                    label = { Text("নাম লিখুন...") },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
@@ -404,7 +446,7 @@ fun SmsAndCommsScreen(viewModel: JeetMainViewModel) {
                     ) == PackageManager.PERMISSION_GRANTED
                     if (granted) viewModel.searchContacts(contactQuery)
                     else contactsLauncher.launch(Manifest.permission.READ_CONTACTS)
-                }) { Text("Find") }
+                }) { Text("খুঁজুন") }
             }
             contacts.take(5).forEach { c ->
                 Row(
@@ -417,88 +459,88 @@ fun SmsAndCommsScreen(viewModel: JeetMainViewModel) {
                         Text(c.phone, style = MaterialTheme.typography.labelSmall, color = NeonCyan)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilledTonalButton(onClick = { phoneTarget = c.phone }) { Text("Use") }
+                        FilledTonalButton(onClick = { phoneTarget = c.phone }) { Text("ব্যবহার") }
                         FilledTonalButton(onClick = { PhoneAutomationEngine.openDialer(context, c.phone) }) {
-                            Icon(Icons.Default.Call, contentDescription = "Call ${c.name}")
+                            Icon(Icons.Default.Call, contentDescription = "${c.name}-কে কল করুন")
                         }
                     }
                 }
             }
         }
 
-        // Outgoing SMS with Preview & Read Aloud
+        // এসএমএস খসড়া
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("Smart SMS Composer", "Preview & confirm before sending")
+            SectionHeader("স্মার্ট এসএমএস খসড়া", "পাঠানোর আগে প্রিভিউ ও ভয়েস চেক করুন")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = phoneTarget,
                 onValueChange = { phoneTarget = it },
-                label = { Text("Recipient Phone Number") },
+                label = { Text("প্রাপকের ফোন নম্বর") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = smsBody,
                 onValueChange = { smsBody = it },
-                label = { Text("Message (বাংলা / English)") },
+                label = { Text("বার্তা লিখুন (বাংলা / ইংরেজি)") },
                 minLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { viewModel.voiceEngine.speak(smsBody.ifBlank { "মেসেজটি খালি আছে।" }) },
+                    onClick = { viewModel.voiceEngine.speak(smsBody.ifBlank { "মেসেজটি এখনো খালি আছে বেবি।" }) },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.VolumeUp, contentDescription = "Read SMS aloud")
+                    Icon(Icons.Default.VolumeUp, contentDescription = "পড়ে শোনান")
                     Spacer(Modifier.width(4.dp))
-                    Text("Read Aloud")
+                    Text("পড়ে শোনাও")
                 }
                 Button(
                     onClick = {
                         if (phoneTarget.isBlank() || smsBody.isBlank()) {
-                            statusMessage = "Enter both recipient phone number and message."
+                            statusMessage = "ফোন নম্বর এবং বার্তা দুটিই লিখুন।"
                         } else {
                             showConfirmSms = true
                         }
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Default.Sms, contentDescription = "Confirm SMS")
+                    Icon(Icons.Default.Sms, contentDescription = "এসএমএস যাচাই")
                     Spacer(Modifier.width(4.dp))
-                    Text("Review & Send")
+                    Text("যাচাই ও পাঠান")
                 }
             }
         }
 
-        // Email Composer
+        // ইমেইল খসড়া
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("Email Composer")
+            SectionHeader("ইমেইল খসড়া তৈরি")
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = emailTo,
                 onValueChange = { emailTo = it },
-                label = { Text("To Email") },
+                label = { Text("প্রাপকের ইমেইল") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = emailSubject,
                 onValueChange = { emailSubject = it },
-                label = { Text("Subject") },
+                label = { Text("বিষয় (Subject)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
                     val ok = PhoneAutomationEngine.openEmailComposer(context, emailTo, emailSubject, smsBody)
-                    statusMessage = if (ok) "Opened email client with draft." else "No email app found."
+                    statusMessage = if (ok) "খসড়াসহ ইমেইল অ্যাপ খোলা হয়েছে।" else "কোনো ইমেইল অ্যাপ পাওয়া যায়নি।"
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Default.Email, contentDescription = "Open Email App")
+                Icon(Icons.Default.Email, contentDescription = "ইমেইল অ্যাপ খুলুন")
                 Spacer(Modifier.width(6.dp))
-                Text("Open Email Draft")
+                Text("ইমেইল খসড়া খুলুন")
             }
         }
     }
@@ -510,7 +552,13 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
     val notifications by viewModel.notifications.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
+    val lastCall by viewModel.lastIncomingCall.collectAsStateWithLifecycle()
     val listenerGranted = permissions.firstOrNull { it.key == "notif_listener" }?.granted == true
+    val phoneStateGranted = permissions.firstOrNull { it.key == "phone_state" }?.granted == true
+
+    val phoneStateLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { viewModel.refreshDeviceState() }
 
     LaunchedEffect(Unit) { viewModel.refreshDeviceState() }
 
@@ -522,11 +570,49 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionHeader(
-            title = "Smart Notification Manager",
-            subtitle = "Authorized in-memory reader with Bengali voice readout",
-            badge = if (listenerGranted) "ACTIVE" else "PERMISSION NEEDED",
+            title = "নোটিফিকেশন ও ইনকামিং কল ঘোষণা",
+            subtitle = "অনুমোদিত নোটিফিকেশন ও ইনকামিং কল বাংলায় কলারের নাম বলে শোনাবে",
+            badge = if (listenerGranted) "সক্রিয়" else "অনুমতি প্রয়োজন",
             badgeColor = if (listenerGranted) NeonGreen else CyberAmber
         )
+
+        // ইনকামিং কল ঘোষণা কার্ড
+        CyberGlassCard(accentColor = NeonGreen) {
+            SectionHeader(
+                title = "ইনকামিং কল বাংলা ঘোষণা",
+                subtitle = "মায়া কখনো কল রেকর্ড করে না এবং অনুমতি ছাড়া কল ধরে না বা কাটে না",
+                badge = if (settings.callAnnouncementEnabled && !settings.callAnnouncementMuted) "চালু" else "বন্ধ",
+                badgeColor = if (settings.callAnnouncementEnabled && !settings.callAnnouncementMuted) NeonGreen else CyberAmber
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("ইনকামিং কল হলে মায়া কলারের নাম বলবে", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = settings.callAnnouncementEnabled, onCheckedChange = { viewModel.setCallAnnouncementEnabled(it) })
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("শুধু কল ঘোষণা মিউট রাখুন", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = settings.callAnnouncementMuted, onCheckedChange = { viewModel.setCallAnnouncementMuted(it) })
+            }
+            lastCall?.let { call ->
+                Spacer(Modifier.height(6.dp))
+                Text("সর্বশেষ কল (${call.sourceApp}): ${call.callerLabel}", style = MaterialTheme.typography.bodySmall, color = NeonCyan)
+            }
+            if (!phoneStateGranted) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { phoneStateLauncher.launch(Manifest.permission.READ_PHONE_STATE) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("কল স্টেট অনুমতি দিন (ঐচ্ছিক ব্যাকআপ)") }
+            }
+        }
 
         CyberGlassCard(accentColor = NeonCyan) {
             Row(
@@ -534,7 +620,7 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Quiet Hours (Mute Voice Alerts)", style = MaterialTheme.typography.bodyMedium)
+                Text("নীরব সময় (ভয়েস ঘোষণা বন্ধ)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = settings.quietHoursEnabled, onCheckedChange = { viewModel.setQuietHours(it) })
             }
             Row(
@@ -542,7 +628,7 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Privacy Mode (Hide/Mute Content)", style = MaterialTheme.typography.bodyMedium)
+                Text("প্রাইভেসি মোড (বার্তা লুকিয়ে রাখুন)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = settings.privacyMode, onCheckedChange = { viewModel.setPrivacyMode(it) })
             }
             Spacer(Modifier.height(8.dp))
@@ -550,18 +636,18 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
                 Button(
                     onClick = { PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) },
                     modifier = Modifier.weight(1f)
-                ) { Text(if (listenerGranted) "Manage Access" else "Enable Notification Access") }
+                ) { Text(if (listenerGranted) "অ্যাক্সেস পরিচালনা" else "নোটিফিকেশন অ্যাক্সেস দিন") }
                 OutlinedButton(
                     onClick = { viewModel.clearNotificationsBuffer() },
                     modifier = Modifier.weight(1f)
-                ) { Text("Clear Feed") }
+                ) { Text("তালিকা পরিষ্কার করুন") }
             }
         }
 
         if (notifications.isEmpty()) {
             EmptyCyberState(
-                title = "No captured notifications",
-                description = "When Notification Access is enabled, authorized alerts appear here for priority triage and Bengali readout."
+                title = "কোনো নতুন নোটিফিকেশন নেই",
+                description = "নোটিফিকেশন অ্যাক্সেস চালু থাকলে গুরুত্বপূর্ণ বার্তা ও কল এখান থেকে বাংলায় পড়ে শোনানো হবে।"
             )
         } else {
             notifications.forEach { n ->
@@ -572,18 +658,18 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("${n.appName} • ${n.title}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        StatusPill(text = n.priority.uppercase(), color = NeonCyan)
+                        StatusPill(text = n.priority, color = NeonCyan)
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = if (settings.privacyMode) "[Hidden by Privacy Mode]" else n.text,
+                        text = if (settings.privacyMode) "[প্রাইভেসি মোডের কারণে গোপন রাখা হয়েছে]" else n.text,
                         style = MaterialTheme.typography.bodySmall
                     )
                     Spacer(Modifier.height(8.dp))
                     FilledTonalButton(onClick = { viewModel.readNotificationAloud(n) }) {
-                        Icon(Icons.Default.NotificationsActive, contentDescription = "Read aloud")
+                        Icon(Icons.Default.NotificationsActive, contentDescription = "বাংলায় পড়ে শোনান")
                         Spacer(Modifier.width(6.dp))
-                        Text("Read Aloud in Bengali")
+                        Text("মায়ার কণ্ঠে শুনুন")
                     }
                 }
             }
@@ -611,7 +697,7 @@ fun PermissionPrivacyCenterScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        SectionHeader("Permission & Privacy Center", "Transparent Android permission control")
+        SectionHeader("প্রাইভেসি ও অনুমতি কেন্দ্র", "তোমার সম্পূর্ণ নিয়ন্ত্রণে ফোনের প্রতিটি অনুমতি")
 
         permissions.forEach { item ->
             CyberGlassCard(accentColor = if (item.granted) NeonGreen else CyberAmber) {
@@ -622,7 +708,7 @@ fun PermissionPrivacyCenterScreen(viewModel: JeetMainViewModel) {
                 ) {
                     Text(item.title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                     StatusPill(
-                        text = if (item.granted) "GRANTED" else "NOT GRANTED",
+                        text = if (item.granted) "সক্রিয়" else "অনুমতি নেই",
                         color = if (item.granted) NeonGreen else CyberAmber
                     )
                 }
@@ -638,34 +724,36 @@ fun PermissionPrivacyCenterScreen(viewModel: JeetMainViewModel) {
                                 runtimePermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             }
                             "contacts" -> runtimePermLauncher.launch(Manifest.permission.READ_CONTACTS)
+                            "phone_state" -> runtimePermLauncher.launch(Manifest.permission.READ_PHONE_STATE)
                             "location" -> runtimePermLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                             "overlay" -> PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
                             "notif_listener" -> PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
                             "accessibility" -> PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                            "battery_opt" -> PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                             "exact_alarm" -> PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                         }
-                    }) { Text("Request / Configure") }
+                    }) { Text("অনুমতি দিন / সেট করুন") }
                 } else {
                     OutlinedButton(onClick = {
                         PhoneAutomationEngine.openSystemSetting(context, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                    }) { Text("Manage / Revoke in App Settings") }
+                    }) { Text("অ্যাপ সেটিংস থেকে পরিবর্তন করুন") }
                 }
             }
         }
 
         CyberGlassCard(accentColor = CyberRed) {
-            SectionHeader("Emergency & Account Controls")
+            SectionHeader("জরুরি ও অ্যাকাউন্ট নিয়ন্ত্রণ")
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { viewModel.emergencyStop() },
                 colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Emergency Stop All Automation & Services") }
+            ) { Text("জরুরি স্টপ — সব সার্ভিস ও ভয়েস বন্ধ করুন") }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(
                 onClick = { signOut(credentialManager, scope) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Sign Out of Google Account") }
+            ) { Text("গুগল অ্যাকাউন্ট থেকে সাইন আউট করুন") }
         }
     }
 }

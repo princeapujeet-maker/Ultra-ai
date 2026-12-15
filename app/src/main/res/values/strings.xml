@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">Jeet AI Ultra</string>
-    <string name="notification_listener_label">Jeet AI Notification Reader</string>
-    <string name="accessibility_service_label">Jeet AI Phone Automation</string>
-    <string name="accessibility_service_desc">User-approved assistant navigation, screen reading, and safe action automation when explicitly activated.</string>
-    <string name="auth_subtitle">Your Phone. Your Life. Your Intelligence.</string>
-    <string name="sign_in_google">Sign in with Google</string>
-    <string name="emergency_stop">Emergency Stop</string>
+    <string name="app_name">মায়া AI</string>
+    <string name="notification_listener_label">মায়া নোটিফিকেশন ও কল রিডার</string>
+    <string name="accessibility_service_label">মায়া ফোন অটোমেশন</string>
+    <string name="accessibility_service_desc">ব্যবহারকারীর অনুমতি সাপেক্ষে নিরাপদ অ্যাসিস্ট্যান্ট নেভিগেশন ও স্ক্রিন নির্দেশনা।</string>
+    <string name="auth_subtitle">তোমার ফোন। তোমার জীবন। তোমার মায়া।</string>
+    <string name="sign_in_google">গুগল দিয়ে সাইন ইন করুন</string>
+    <string name="emergency_stop">জরুরি স্টপ</string>
 </resources>

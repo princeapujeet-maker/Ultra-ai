@@ -191,10 +191,10 @@ fun JeetAnimeAvatarOrb(
     )
 
     val emotionAccent = when (emotion) {
-        VoiceEmotion.HAPPINESS, VoiceEmotion.EXCITEMENT, VoiceEmotion.PLAYFULNESS -> NeonGreen
-        VoiceEmotion.SADNESS, VoiceEmotion.CRYING, VoiceEmotion.CARING, VoiceEmotion.COMFORTING -> ElectricBlue
+        VoiceEmotion.HAPPINESS, VoiceEmotion.EXCITEMENT, VoiceEmotion.PLAYFULNESS, VoiceEmotion.LAUGHTER -> NeonGreen
+        VoiceEmotion.SADNESS, VoiceEmotion.CRYING, VoiceEmotion.CARING, VoiceEmotion.COMFORTING, VoiceEmotion.UPSET -> ElectricBlue
         VoiceEmotion.ANGER -> CyberRed
-        VoiceEmotion.AFFECTION, VoiceEmotion.SURPRISE -> CyberPurple
+        VoiceEmotion.AFFECTION, VoiceEmotion.SURPRISE, VoiceEmotion.JEALOUSY -> CyberPurple
         VoiceEmotion.SERIOUSNESS -> CyberAmber
         VoiceEmotion.NORMAL -> NeonCyan
     }
@@ -213,16 +213,16 @@ fun JeetAnimeAvatarOrb(
     }
 
     val stateLabel = when (orbState) {
-        CompanionOrbState.IDLE -> "প্রস্তুত • READY"
-        CompanionOrbState.LISTENING -> "শুনছি • LISTENING"
-        CompanionOrbState.THINKING -> "ভাবছি • THINKING"
-        CompanionOrbState.SPEAKING -> "বলছি • ${emotion.labelBn}"
-        CompanionOrbState.WORKING -> "কাজ চলছে • WORKING"
-        CompanionOrbState.GENERATING_IMAGE -> "ছবি তৈরি হচ্ছে • IMAGE AI"
-        CompanionOrbState.GENERATING_VIDEO -> "প্রসেসিং • VIDEO AI"
-        CompanionOrbState.UPLOADING -> "আপলোড হচ্ছে • UPLOADING"
-        CompanionOrbState.WARNING -> "সতর্কতা • WARNING"
-        CompanionOrbState.ERROR -> "ত্রুটি • ERROR"
+        CompanionOrbState.IDLE -> "মায়া প্রস্তুত"
+        CompanionOrbState.LISTENING -> "মায়া শুনছে"
+        CompanionOrbState.THINKING -> "মায়া ভাবছে"
+        CompanionOrbState.SPEAKING -> "মায়া বলছে • ${emotion.labelBn}"
+        CompanionOrbState.WORKING -> "কাজ চলছে"
+        CompanionOrbState.GENERATING_IMAGE -> "ছবি তৈরি হচ্ছে"
+        CompanionOrbState.GENERATING_VIDEO -> "ভিডিও প্রসেস হচ্ছে"
+        CompanionOrbState.UPLOADING -> "আপলোড হচ্ছে"
+        CompanionOrbState.WARNING -> "সতর্কতা"
+        CompanionOrbState.ERROR -> "ত্রুটি হয়েছে"
     }
 
     val avatarScale = when (orbState) {
@@ -283,7 +283,7 @@ fun JeetAnimeAvatarOrb(
 
             Image(
                 painter = painterResource(id = R.drawable.img_jeet_avatar_beautiful_1797355189646),
-                contentDescription = "JEET AI Ultra Anime Female Companion Avatar",
+                contentDescription = "মায়া AI নারী সঙ্গী অবতার",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(size)

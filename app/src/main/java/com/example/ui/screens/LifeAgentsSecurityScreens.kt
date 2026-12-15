@@ -72,10 +72,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.core.AppCheckHealth
-import com.example.voice.VoiceEmotion
 import com.example.auth.signOut
 import com.example.automation.PhoneAutomationEngine
+import com.example.core.AppCheckHealth
 import com.example.studio.ImageBitmapProcessor
 import com.example.ui.components.CyberGlassCard
 import com.example.ui.components.EmptyCyberState
@@ -91,6 +90,8 @@ import com.example.ui.theme.NeonGreen
 import com.example.viewmodel.ActionUiState
 import com.example.viewmodel.JeetMainViewModel
 import com.example.viewmodel.StreamUiState
+import com.example.voice.BengaliVoiceEngine
+import com.example.voice.VoiceEmotion
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -100,7 +101,7 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
     val tasksState by viewModel.tasksState.collectAsStateWithLifecycle()
 
     var title by remember { mutableStateOf("") }
-    var dueTime by remember { mutableStateOf("Today 9:00 AM") }
+    var dueTime by remember { mutableStateOf("আজ সকাল ৯:০০টা") }
     var category by remember { mutableStateOf("task") }
     var priority by remember { mutableStateOf("medium") }
     var alarmHour by remember { mutableIntStateOf(7) }
@@ -111,8 +112,8 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
     taskToDelete?.let { (id, taskTitle) ->
         AlertDialog(
             onDismissRequest = { taskToDelete = null },
-            title = { Text("টাস্ক মুছে ফেলবেন?") },
-            text = { Text("আপনি কি নিশ্চিতভাবে \"$taskTitle\" ডিলিট করতে চান?") },
+            title = { Text("কাজটি মুছে ফেলবেন?") },
+            text = { Text("বেবি, \"$taskTitle\" তালিকা থেকে ডিলিট করতে চাও?") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -128,6 +129,19 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
         )
     }
 
+    val categoryLabels = mapOf(
+        "all" to "সব",
+        "task" to "কাজ",
+        "reminder" to "রিমাইন্ডার",
+        "goal" to "লক্ষ্য",
+        "habit" to "অভ্যাস"
+    )
+    val priorityLabels = mapOf(
+        "low" to "কম গুরুত্ব",
+        "medium" to "মাঝারি",
+        "high" to "জরুরি"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -135,31 +149,31 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Daily Planner, Goals & Alarms", "Tasks, reminders, habits & Daily Intelligence Report")
+        SectionHeader("দৈনিক প্ল্যানার, লক্ষ্য ও অ্যালার্ম", "কাজ, রিমাইন্ডার, অভ্যাস এবং দৈনিক রিপোর্ট")
 
         CyberGlassCard(accentColor = NeonCyan) {
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it },
-                label = { Text("Task / Reminder / Goal / Habit") },
+                label = { Text("কাজ / রিমাইন্ডার / লক্ষ্য / অভ্যাস লিখুন") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = dueTime,
                 onValueChange = { dueTime = it },
-                label = { Text("Time Block / Date") },
+                label = { Text("সময় ও তারিখ") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("task", "reminder", "goal", "habit").forEach { c ->
-                    FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c.uppercase()) })
+                    FilterChip(selected = category == c, onClick = { category = c }, label = { Text(categoryLabels[c] ?: c) })
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("low", "medium", "high").forEach { p ->
-                    FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text("P: ${p.uppercase()}") })
+                    FilterChip(selected = priority == p, onClick = { priority = p }, label = { Text(priorityLabels[p] ?: p) })
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -170,12 +184,12 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
                 },
                 enabled = title.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save to Planner") }
+            ) { Text("প্ল্যানারে সেভ করুন") }
         }
 
-        // System Alarm Creator
+        // অ্যালার্ম ম্যানেজার
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("Alarm Manager", "Uses official Android AlarmClock intent")
+            SectionHeader("অ্যালার্ম সেট করুন", "অফিসিয়াল Android ঘড়ি অ্যাপে অ্যালার্ম যোগ করবে")
             Spacer(Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -183,27 +197,26 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Alarm Time: ${String.format(Locale.US, "%02d:%02d", alarmHour, alarmMinute)}",
+                    "অ্যালার্ম সময়: ${String.format(Locale.US, "%02d:%02d", alarmHour, alarmMinute)}",
                     style = MaterialTheme.typography.titleMedium,
                     color = NeonCyan
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { alarmHour = (alarmHour + 1) % 24 }) { Text("+1 Hr") }
-                    OutlinedButton(onClick = { alarmMinute = (alarmMinute + 15) % 60 }) { Text("+15m") }
+                    OutlinedButton(onClick = { alarmHour = (alarmHour + 1) % 24 }) { Text("+১ ঘণ্টা") }
+                    OutlinedButton(onClick = { alarmMinute = (alarmMinute + 15) % 60 }) { Text("+১৫ মি.") }
                 }
             }
             Spacer(Modifier.height(8.dp))
             Button(
-                onClick = { PhoneAutomationEngine.createAlarm(context, alarmHour, alarmMinute, "Jeet AI Alarm") },
+                onClick = { PhoneAutomationEngine.createAlarm(context, alarmHour, alarmMinute, "মায়া এআই অ্যালার্ম") },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.AlarmAdd, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Set System Alarm")
+                Text("ফোনে অ্যালার্ম সেট করুন")
             }
         }
 
-        // Daily Intelligence Summary & Task List
         when (val state = tasksState) {
             is StreamUiState.Loading -> CircularProgressIndicator()
             is StreamUiState.Error -> Text(state.message, color = MaterialTheme.colorScheme.error)
@@ -212,7 +225,7 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
                 val doneCount = all.count { it.completed }
                 val totalCount = all.size.coerceAtLeast(1)
                 CyberGlassCard(accentColor = NeonGreen) {
-                    SectionHeader("Daily Intelligence Report", "$doneCount completed • ${all.size - doneCount} pending")
+                    SectionHeader("দৈনিক অগ্রগতি রিপোর্ট", "${doneCount}টি সম্পন্ন • ${all.size - doneCount}টি বাকি")
                     Spacer(Modifier.height(6.dp))
                     LinearProgressIndicator(
                         progress = { doneCount.toFloat() / totalCount.toFloat() },
@@ -223,13 +236,13 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("all", "task", "reminder", "goal", "habit").forEach { f ->
-                        FilterChip(selected = filterCat == f, onClick = { filterCat = f }, label = { Text(f.uppercase()) })
+                        FilterChip(selected = filterCat == f, onClick = { filterCat = f }, label = { Text(categoryLabels[f] ?: f) })
                     }
                 }
 
                 val list = if (filterCat == "all") all else all.filter { it.category == filterCat }
                 if (list.isEmpty()) {
-                    EmptyCyberState("No planner items", "Add tasks, goals, or habits above.")
+                    EmptyCyberState("কোনো আইটেম নেই", "উপরে নতুন কাজ, রিমাইন্ডার বা অভ্যাস যোগ করো বেবি।")
                 } else {
                     list.forEach { item ->
                         CyberGlassCard(accentColor = if (item.completed) NeonGreen else NeonCyan) {
@@ -241,13 +254,13 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.title, style = MaterialTheme.typography.titleMedium)
                                     Text(
-                                        "${item.category.uppercase()} • ${item.dueTimeLabel} • ${item.priority.uppercase()}",
+                                        "${categoryLabels[item.category] ?: item.category} • ${item.dueTimeLabel} • ${priorityLabels[item.priority] ?: item.priority}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                                 IconButton(onClick = { taskToDelete = item.id to item.title }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete task")
+                                    Icon(Icons.Default.Delete, contentDescription = "কাজ মুছুন")
                                 }
                             }
                         }
@@ -265,9 +278,9 @@ fun AutonomousAgentsScreen(viewModel: JeetMainViewModel) {
     var instruction by remember { mutableStateOf("") }
 
     val agentsRoster = listOf(
-        "Personal Assistant", "Research", "Phone Automation", "Communication",
-        "Calendar", "Image Generation", "Video Creation", "YouTube Manager",
-        "File Management", "Cybersecurity", "Productivity", "Verification"
+        "ব্যক্তিগত সঙ্গী", "গবেষণা এজেন্ট", "ফোন অটোমেশন", "যোগাযোগ এজেন্ট",
+        "ক্যালেন্ডার", "ছবি তৈরি", "ভিডিও তৈরি", "ইউটিউব ম্যানেজার",
+        "ফাইল ব্যবস্থাপনা", "সাইবার নিরাপত্তা", "প্রোডাক্টিভিটি", "যাচাইকরণ"
     )
 
     Column(
@@ -277,7 +290,7 @@ fun AutonomousAgentsScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Autonomous Multi-Agent System", "12 specialized agents with explicit user approval")
+        SectionHeader("স্বয়ংক্রিয় মাল্টি-এজেন্ট সিস্টেম", "তোমার অনুমোদনে ১২টি বিশেষায়িত এআই এজেন্ট কাজ করবে")
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             agentsRoster.forEach { agent ->
@@ -289,7 +302,7 @@ fun AutonomousAgentsScreen(viewModel: JeetMainViewModel) {
             OutlinedTextField(
                 value = instruction,
                 onValueChange = { instruction = it },
-                label = { Text("e.g., Tomorrow, organize my entire day & YouTube upload") },
+                label = { Text("যেমন: আগামীকাল আমার পুরো দিনের রুটিন ও ইউটিউব আপলোড সাজিয়ে দাও") },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -302,7 +315,7 @@ fun AutonomousAgentsScreen(viewModel: JeetMainViewModel) {
             ) {
                 Icon(Icons.Default.SmartToy, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Orchestrate Multi-Agent Plan")
+                Text("মাল্টি-এজেন্ট পরিকল্পনা তৈরি করুন")
             }
         }
 
@@ -312,25 +325,25 @@ fun AutonomousAgentsScreen(viewModel: JeetMainViewModel) {
             is ActionUiState.Success -> {
                 val plan = state.data
                 CyberGlassCard(accentColor = NeonGreen) {
-                    SectionHeader("Proposed Execution Plan", badge = if (plan.requiresApproval) "APPROVAL REQUIRED" else "READY")
+                    SectionHeader("প্রস্তাবিত কাজের পরিকল্পনা", badge = if (plan.requiresApproval) "অনুমোদন প্রয়োজন" else "প্রস্তুত")
                     Spacer(Modifier.height(6.dp))
                     Text(plan.bengaliSummary, style = MaterialTheme.typography.bodyMedium, color = NeonCyan)
                     Spacer(Modifier.height(8.dp))
-                    Text("Assigned Agents: ${plan.assignedAgents.joinToString(", ")}", style = MaterialTheme.typography.labelMedium)
+                    Text("দায়িত্বপ্রাপ্ত এজেন্ট: ${plan.assignedAgents.joinToString(", ")}", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp))
                     plan.steps.forEachIndexed { i, step ->
                         Text("${i + 1}. $step", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp))
                     }
                     if (plan.requiredPermissions.isNotEmpty()) {
                         Spacer(Modifier.height(6.dp))
-                        Text("Required Permissions: ${plan.requiredPermissions.joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = CyberAmber)
+                        Text("প্রয়োজনীয় অনুমতি: ${plan.requiredPermissions.joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = CyberAmber)
                     }
                     Spacer(Modifier.height(10.dp))
                     Button(
                         onClick = { viewModel.approveAgentPlanToTasks(plan) },
                         colors = ButtonDefaults.buttonColors(containerColor = NeonGreen, contentColor = CyberObsidian),
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Approve & Add Steps to Daily Planner") }
+                    ) { Text("অনুমোদন দিন এবং প্ল্যানারে যোগ করুন") }
                 }
             }
             else -> {}
@@ -361,7 +374,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
         AlertDialog(
             onDismissRequest = { memoryToDelete = null },
             title = { Text("মেমোরি মুছে ফেলবেন?") },
-            text = { Text("আপনি কি \"$memTitle\" মেমোরি থেকে স্থায়ীভাবে মুছে ফেলতে চান?") },
+            text = { Text("বেবি, \"$memTitle\" মেমোরি থেকে স্থায়ীভাবে মুছে ফেলতে চাও?") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -381,7 +394,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
         AlertDialog(
             onDismissRequest = { clipToDelete = null },
             title = { Text("ক্লিপবোর্ড নোট মুছবেন?") },
-            text = { Text("এই সেভ করা টেক্সট স্নিপেটটি ডিলিট করতে চান?") },
+            text = { Text("সেভ করা এই টেক্সটটি ডিলিট করতে চাও?") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -409,6 +422,13 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
         bmp?.let { scanBitmap = it }
     }
 
+    val memCatLabels = mapOf(
+        "preference" to "পছন্দ",
+        "note" to "নোট",
+        "knowledge" to "তথ্য",
+        "routine" to "রুটিন"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -416,40 +436,39 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Memory, Files & Vision Hub", "Long-term memory, OCR scanner & smart clipboard")
+        SectionHeader("মেমোরি, ফাইল ও ভিশন কেন্দ্র", "মায়ার দীর্ঘমেয়াদী স্মৃতি, লেখা পড়া (OCR) এবং স্মার্ট ক্লিপবোর্ড")
 
-        // Camera / Document Vision OCR
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("Camera & Document Vision (OCR / Q&A)")
+            SectionHeader("ক্যামেরা ও ডকুমেন্ট ভিশন (OCR)")
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     modifier = Modifier.weight(1f)
-                ) { Text("Pick Screenshot/Doc") }
+                ) { Text("ছবি/স্ক্রিনশট বাছুন") }
                 OutlinedButton(
                     onClick = { cameraLauncher.launch(null) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.CameraAlt, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
-                    Text("Camera Scan")
+                    Text("ক্যামেরা স্ক্যান")
                 }
             }
             scanBitmap?.let { bmp ->
                 Spacer(Modifier.height(8.dp))
-                Image(bitmap = bmp.asImageBitmap(), contentDescription = "Scan preview", modifier = Modifier.fillMaxWidth().height(160.dp))
+                Image(bitmap = bmp.asImageBitmap(), contentDescription = "স্ক্যান প্রিভিউ", modifier = Modifier.fillMaxWidth().height(160.dp))
                 OutlinedTextField(
                     value = visionQuestion,
                     onValueChange = { visionQuestion = it },
-                    label = { Text("Ask about image or leave blank for OCR...") },
+                    label = { Text("ছবি নিয়ে প্রশ্ন লিখুন বা খালি রাখুন (সব লেখা পড়বে)...") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(6.dp))
                 Button(
                     onClick = { viewModel.analyzeBitmapVision(bmp, visionQuestion) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Analyze with Gemini Vision") }
+                ) { Text("মায়া ভিশন দিয়ে বিশ্লেষণ করুন") }
             }
             when (val v = visionState) {
                 is ActionUiState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(8.dp))
@@ -459,17 +478,17 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
             }
         }
 
-        // Long-term Memory CRUD
+        // দীর্ঘমেয়াদী স্মৃতি
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("Personal Memory & Knowledge")
+            SectionHeader("ব্যক্তিগত স্মৃতি ও নোট (অফলাইনেও মনে থাকে)")
             Spacer(Modifier.height(6.dp))
-            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Memory Title") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("স্মৃতির শিরোনাম") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
-            OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text("Details / Preference / Note") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text("বিস্তারিত / পছন্দ / নোট") }, minLines = 2, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("preference", "note", "knowledge", "routine").forEach { c ->
-                    FilterChip(selected = category == c, onClick = { category = c }, label = { Text(c.uppercase()) })
+                    FilterChip(selected = category == c, onClick = { category = c }, label = { Text(memCatLabels[c] ?: c) })
                 }
             }
             Button(
@@ -480,13 +499,13 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                 },
                 enabled = title.isNotBlank() && content.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save to Personal Memory") }
+            ) { Text("স্মৃতিতে সেভ করুন") }
         }
 
         OutlinedTextField(
             value = search,
             onValueChange = { search = it },
-            label = { Text("Search Memories...") },
+            label = { Text("সেভ করা স্মৃতি খুঁজুন...") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             modifier = Modifier.fillMaxWidth()
         )
@@ -497,7 +516,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                     it.title.contains(search, ignoreCase = true) || it.content.contains(search, ignoreCase = true)
                 }
                 if (filtered.isEmpty()) {
-                    EmptyCyberState("No memories saved yet", "Pinned preferences automatically personalize Jeet's replies.")
+                    EmptyCyberState("এখনো কোনো স্মৃতি সেভ নেই", "পিন করা স্মৃতি মায়া সবসময় মনে রাখবে — অফলাইনেও দেখতে পারবে।")
                 } else {
                     filtered.forEach { m ->
                         CyberGlassCard(accentColor = if (m.pinned) NeonGreen else NeonCyan) {
@@ -505,13 +524,13 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(m.title, style = MaterialTheme.typography.titleMedium)
                                     Text(m.content, style = MaterialTheme.typography.bodySmall)
-                                    Text(m.category.uppercase(), style = MaterialTheme.typography.labelSmall, color = NeonCyan)
+                                    Text(memCatLabels[m.category] ?: m.category, style = MaterialTheme.typography.labelSmall, color = NeonCyan)
                                 }
                                 IconButton(onClick = { viewModel.toggleMemoryPin(m.id, !m.pinned) }) {
-                                    Icon(Icons.Default.PushPin, contentDescription = "Pin memory", tint = if (m.pinned) NeonGreen else Color.Gray)
+                                    Icon(Icons.Default.PushPin, contentDescription = "পিন করুন", tint = if (m.pinned) NeonGreen else Color.Gray)
                                 }
                                 IconButton(onClick = { memoryToDelete = m.id to m.title }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete memory")
+                                    Icon(Icons.Default.Delete, contentDescription = "মুছুন")
                                 }
                             }
                         }
@@ -522,21 +541,20 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
             is StreamUiState.Loading -> CircularProgressIndicator()
         }
 
-        // Smart Clipboard
         CyberGlassCard(accentColor = NeonGreen) {
-            SectionHeader("Smart Clipboard Vault")
+            SectionHeader("স্মার্ট ক্লিপবোর্ড ভল্ট")
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = clipInput,
                     onValueChange = { clipInput = it },
-                    label = { Text("Save text snippet...") },
+                    label = { Text("দরকারি লেখা সেভ করুন...") },
                     modifier = Modifier.weight(1f)
                 )
                 Spacer(Modifier.width(8.dp))
                 Button(onClick = {
-                    viewModel.saveClipboardSnippet(clipInput, "Clip")
+                    viewModel.saveClipboardSnippet(clipInput, "ক্লিপ")
                     clipInput = ""
-                }) { Text("Save") }
+                }) { Text("সেভ") }
             }
             clipboardItems.take(6).forEach { clip ->
                 Row(
@@ -546,7 +564,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                 ) {
                     Text(clip.text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     IconButton(onClick = { clipToDelete = clip.id }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Delete clip")
+                        Icon(Icons.Default.Delete, contentDescription = "ক্লিপ মুছুন")
                     }
                 }
             }
@@ -571,15 +589,15 @@ fun CybersecurityScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Cybersecurity Command Center", "Defensive link, scam & device posture checks")
+        SectionHeader("সাইবার নিরাপত্তা কেন্দ্র", "সন্দেহজনক লিঙ্ক, প্রতারণা বার্তা ও ফোনের নিরাপত্তা পরীক্ষা")
 
         posture?.let { p ->
             CyberGlassCard(accentColor = if (p.deviceLockEnabled) NeonGreen else CyberRed) {
-                SectionHeader("Device Security Posture", badge = if (p.deviceLockEnabled) "PROTECTED" else "AT RISK")
+                SectionHeader("ফোনের নিরাপত্তা অবস্থা", badge = if (p.deviceLockEnabled) "সুরক্ষিত" else "ঝুঁকিপূর্ণ")
                 Spacer(Modifier.height(6.dp))
-                Text("Screen Lock / Biometric Guard: ${if (p.deviceLockEnabled) "Active" else "Not Set"}", style = MaterialTheme.typography.bodyMedium)
-                Text("Runtime Mode: ${p.buildModeLabel}", style = MaterialTheme.typography.bodySmall)
-                Text("Apps with >=2 sensitive permissions: ${p.dangerousAppAuditCount}", style = MaterialTheme.typography.bodySmall)
+                Text("স্ক্রিন লক / বায়োমেট্রিক গার্ড: ${if (p.deviceLockEnabled) "সক্রিয়" else "সেট করা নেই"}", style = MaterialTheme.typography.bodyMedium)
+                Text("বিল্ড মোড: ${p.buildModeLabel}", style = MaterialTheme.typography.bodySmall)
+                Text("অতিরিক্ত সংবেদনশীল অনুমতিসহ অ্যাপ: ${p.dangerousAppAuditCount}টি", style = MaterialTheme.typography.bodySmall)
                 p.topFlaggedApps.forEach { app ->
                     Text("• $app", style = MaterialTheme.typography.labelSmall, color = CyberAmber)
                 }
@@ -587,35 +605,35 @@ fun CybersecurityScreen(viewModel: JeetMainViewModel) {
         }
 
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("Suspicious Link / Phishing Checker")
+            SectionHeader("ফিশিং ও সন্দেহজনক লিঙ্ক যাচাই")
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = urlInput,
                 onValueChange = { urlInput = it },
-                label = { Text("Paste URL to verify (e.g. https://...)") },
+                label = { Text("লিঙ্ক পেস্ট করুন (যেমন: https://...)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             Button(onClick = { viewModel.scanUrlSecurity(urlInput) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Shield, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Scan Link")
+                Text("লিঙ্ক স্ক্যান করুন")
             }
         }
 
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("Scam / Fraud SMS Analyzer")
+            SectionHeader("প্রতারণা ও স্ক্যাম এসএমএস পরীক্ষক")
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = messageInput,
                 onValueChange = { messageInput = it },
-                label = { Text("Paste suspicious SMS or chat text...") },
+                label = { Text("সন্দেহজনক মেসেজ বা লিঙ্ক এখানে দিন...") },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
             Button(onClick = { viewModel.scanMessageSecurity(messageInput) }, modifier = Modifier.fillMaxWidth()) {
-                Text("Analyze Scam Risk")
+                Text("ঝুঁকি বিশ্লেষণ করুন")
             }
         }
 
@@ -625,14 +643,19 @@ fun CybersecurityScreen(viewModel: JeetMainViewModel) {
                 "CAUTION" -> CyberAmber
                 else -> CyberRed
             }
+            val riskLabel = when (rep.riskLevel) {
+                "SAFE" -> "নিরাপদ"
+                "CAUTION" -> "সতর্কতা"
+                else -> "বিপজ্জনক"
+            }
             CyberGlassCard(accentColor = col) {
-                SectionHeader("Security Report", badge = "${rep.riskLevel} (${rep.score}/100)", badgeColor = col)
+                SectionHeader("নিরাপত্তা রিপোর্ট", badge = "$riskLabel (${rep.score}/100)", badgeColor = col)
                 Spacer(Modifier.height(6.dp))
                 rep.findings.forEach { f ->
                     Text("• $f", style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(6.dp))
-                Text("Recommendation: ${rep.recommendation}", style = MaterialTheme.typography.labelMedium, color = col)
+                Text("পরামর্শ: ${rep.recommendation}", style = MaterialTheme.typography.labelMedium, color = col)
             }
         }
     }
@@ -646,14 +669,21 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
     var title by remember { mutableStateOf("") }
     var amountStr by remember { mutableStateOf("") }
     var txType by remember { mutableStateOf("expense") }
-    var category by remember { mutableStateOf("Food") }
+    var category by remember { mutableStateOf("খাবার") }
     var txToDelete by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    val txLabels = mapOf(
+        "income" to "আয়",
+        "expense" to "ব্যয়",
+        "subscription" to "সাবস্ক্রিপশন",
+        "savings" to "সঞ্চয়"
+    )
 
     txToDelete?.let { (id, txTitle) ->
         AlertDialog(
             onDismissRequest = { txToDelete = null },
             title = { Text("লেনদেন মুছে ফেলবেন?") },
-            text = { Text("আপনি কি \"$txTitle\" এন্ট্রিটি মুছে ফেলতে চান?") },
+            text = { Text("বেবি, \"$txTitle\" হিসাব থেকে মুছে ফেলতে চাও?") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -676,19 +706,19 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Personal Finance Manager", "Income, expenses, subscriptions & savings")
+        SectionHeader("ব্যক্তিগত হিসাব ও বাজেট", "আয়, খরচ, সাবস্ক্রিপশন এবং সঞ্চয়ের হিসাব")
 
         CyberGlassCard(accentColor = NeonCyan) {
-            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Description") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("বিবরণ") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
-            OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text("Amount (৳ / $)") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = amountStr, onValueChange = { amountStr = it }, label = { Text("টাকার পরিমাণ (৳)") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("income", "expense", "subscription", "savings").forEach { t ->
-                    FilterChip(selected = txType == t, onClick = { txType = t }, label = { Text(t.uppercase()) })
+                    FilterChip(selected = txType == t, onClick = { txType = t }, label = { Text(txLabels[t] ?: t) })
                 }
             }
-            OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("Category") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = category, onValueChange = { category = it }, label = { Text("ক্যাটাগরি") }, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
@@ -700,7 +730,7 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Record Entry") }
+            ) { Text("হিসাবে যোগ করুন") }
         }
 
         when (val state = txState) {
@@ -714,16 +744,15 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
                 val maxVal = maxOf(income, expense, savings, 1.0).toFloat()
 
                 CyberGlassCard(accentColor = NeonGreen) {
-                    SectionHeader("Monthly Financial Summary")
-                    Text("Income: ${String.format(Locale.US, "%.2f", income)} • Expense: ${String.format(Locale.US, "%.2f", expense)} • Savings: ${String.format(Locale.US, "%.2f", savings)}", style = MaterialTheme.typography.bodySmall)
+                    SectionHeader("মাসিক আর্থিক সারাংশ")
+                    Text("আয়: ৳${String.format(Locale.US, "%.2f", income)} • ব্যয়: ৳${String.format(Locale.US, "%.2f", expense)} • সঞ্চয়: ৳${String.format(Locale.US, "%.2f", savings)}", style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(10.dp))
-                    // Interactive Canvas Bar Visualization
                     Canvas(modifier = Modifier.fillMaxWidth().height(90.dp)) {
                         val barW = size.width / 5f
                         val bars = listOf(
-                            Triple("Income", (income.toFloat() / maxVal), NeonGreen),
-                            Triple("Expense", (expense.toFloat() / maxVal), CyberRed),
-                            Triple("Savings", (savings.toFloat() / maxVal), NeonCyan)
+                            Triple("আয়", (income.toFloat() / maxVal), NeonGreen),
+                            Triple("ব্যয়", (expense.toFloat() / maxVal), CyberRed),
+                            Triple("সঞ্চয়", (savings.toFloat() / maxVal), NeonCyan)
                         )
                         bars.forEachIndexed { idx, (_, ratio, color) ->
                             val x = barW * (idx * 1.5f + 0.5f)
@@ -738,18 +767,18 @@ fun FinanceScreen(viewModel: JeetMainViewModel) {
                 }
 
                 if (list.isEmpty()) {
-                    EmptyCyberState("No financial records", "Add your income, expenses, or subscriptions above.")
+                    EmptyCyberState("এখনো কোনো হিসাব নেই", "উপরে তোমার আয়, খরচ বা সঞ্চয় যোগ করো।")
                 } else {
                     list.forEach { tx ->
                         CyberGlassCard(accentColor = if (tx.txType == "income") NeonGreen else CyberPurple) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(tx.title, style = MaterialTheme.typography.titleMedium)
-                                    Text("${tx.txType.uppercase()} • ${tx.category}", style = MaterialTheme.typography.labelSmall)
+                                    Text("${txLabels[tx.txType] ?: tx.txType} • ${tx.category}", style = MaterialTheme.typography.labelSmall)
                                 }
-                                Text(String.format(Locale.US, "%.2f", tx.amount), style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+                                Text("৳${String.format(Locale.US, "%.2f", tx.amount)}", style = MaterialTheme.typography.titleMedium, color = NeonCyan)
                                 IconButton(onClick = { txToDelete = tx.id to tx.title }) {
-                                    Icon(Icons.Default.Delete, contentDescription = "Delete entry")
+                                    Icon(Icons.Default.Delete, contentDescription = "মুছুন")
                                 }
                             }
                         }
@@ -769,7 +798,7 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
     val context = LocalContext.current
 
     var query by remember { mutableStateOf("") }
-    var utilityMode by remember { mutableStateOf("Research & Fact Check") }
+    var utilityMode by remember { mutableStateOf("গবেষণা ও তথ্য যাচাই") }
 
     Column(
         modifier = Modifier
@@ -778,7 +807,7 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Research & AI Command Utilities", "Fact-check, translate, code, write emails & inspect hardware")
+        SectionHeader("গবেষণা ও স্মার্ট ইউটিলিটি", "তথ্য যাচাই, অনুবাদ, কোডিং এবং ফোনের হার্ডওয়্যার তথ্য")
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -791,7 +820,7 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
                 leadingIcon = { Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(16.dp)) },
                 label = {
                     Text(
-                        if (settings.onlineSearchEnabled) "Online Google Search: ON" else "Online Google Search: OFF",
+                        if (settings.onlineSearchEnabled) "অনলাইন গুগল সার্চ: চালু" else "অনলাইন গুগল সার্চ: বন্ধ",
                         style = MaterialTheme.typography.labelSmall
                     )
                 },
@@ -804,7 +833,7 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
         }
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("Research & Fact Check", "Translate (BN/EN/HI)", "AI Coding Assistant", "Social Captions & Hashtags").forEach { m ->
+            listOf("গবেষণা ও তথ্য যাচাই", "অনুবাদ (বাংলা/ইংরেজি/হিন্দি)", "কোডিং সহায়তা", "সোশ্যাল ক্যাপশন ও হ্যাশট্যাগ").forEach { m ->
                 FilterChip(selected = utilityMode == m, onClick = { utilityMode = m }, label = { Text(m, style = MaterialTheme.typography.labelSmall) })
             }
         }
@@ -813,7 +842,7 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                label = { Text("Enter topic, code, or text for $utilityMode...") },
+                label = { Text("$utilityMode এর জন্য বিষয় বা প্রশ্ন লিখুন...") },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -823,14 +852,14 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
                     onClick = { viewModel.runResearchQuery("[$utilityMode] $query") },
                     enabled = researchState !is ActionUiState.Loading && query.isNotBlank(),
                     modifier = Modifier.weight(1f)
-                ) { Text("Run AI Utility") }
+                ) { Text("মায়াকে জিজ্ঞাসা করুন") }
                 OutlinedButton(
                     onClick = {
                         PhoneAutomationEngine.openUrl(context, "https://www.google.com/search?q=${android.net.Uri.encode(query)}")
                     },
                     enabled = query.isNotBlank(),
                     modifier = Modifier.weight(1f)
-                ) { Text("Open Web Search") }
+                ) { Text("ব্রাউজারে খুঁজুন") }
             }
             when (val r = researchState) {
                 is ActionUiState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(10.dp))
@@ -843,22 +872,15 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
             }
         }
 
-        // Runtime Hardware Detection vs User Target Profile
         CyberGlassCard(accentColor = ElectricBlue) {
-            SectionHeader("Runtime Device Telemetry", "Actual detected hardware vs target profile")
+            SectionHeader("ফোনের হার্ডওয়্যার ও টেলিমেট্রি", "রিয়েল-টাইম ডিভাইস তথ্য")
             Spacer(Modifier.height(6.dp))
-            Text("Detected Device: ${hardware.manufacturer} ${hardware.model}", style = MaterialTheme.typography.bodyMedium, color = NeonCyan)
-            Text("OS: ${hardware.androidVersion} (API ${hardware.sdkInt})", style = MaterialTheme.typography.bodySmall)
-            Text("SoC / Hardware: ${hardware.socInfo} (${hardware.hardwareBoard})", style = MaterialTheme.typography.bodySmall)
-            Text("RAM: ${String.format(Locale.US, "%.2f", hardware.availableRamGb)} GB free / ${String.format(Locale.US, "%.2f", hardware.totalRamGb)} GB total", style = MaterialTheme.typography.bodySmall)
-            Text("Storage: ${String.format(Locale.US, "%.2f", hardware.freeStorageGb)} GB free / ${String.format(Locale.US, "%.2f", hardware.totalStorageGb)} GB total", style = MaterialTheme.typography.bodySmall)
-            Text("Battery: ${hardware.batteryPercent}% (${if (hardware.isCharging) "Charging" else "Discharging"}) • Net: ${hardware.networkType}", style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Optimization Target Profile: Symphony HELIO 90 (Android 14 • MediaTek Helio G99 • Mali-G57 MC2 • 8GB RAM / 128GB). Cloud AI offloads heavy inference for smooth thermal & battery efficiency.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text("ডিভাইস: ${hardware.manufacturer} ${hardware.model}", style = MaterialTheme.typography.bodyMedium, color = NeonCyan)
+            Text("অপারেটিং সিস্টেম: ${hardware.androidVersion} (API ${hardware.sdkInt})", style = MaterialTheme.typography.bodySmall)
+            Text("প্রসেসর / বোর্ড: ${hardware.socInfo} (${hardware.hardwareBoard})", style = MaterialTheme.typography.bodySmall)
+            Text("র‍্যাম: ${String.format(Locale.US, "%.2f", hardware.availableRamGb)} জিবি খালি / ${String.format(Locale.US, "%.2f", hardware.totalRamGb)} জিবি মোট", style = MaterialTheme.typography.bodySmall)
+            Text("স্টোরেজ: ${String.format(Locale.US, "%.2f", hardware.freeStorageGb)} জিবি খালি / ${String.format(Locale.US, "%.2f", hardware.totalStorageGb)} জিবি মোট", style = MaterialTheme.typography.bodySmall)
+            Text("ব্যাটারি: ${hardware.batteryPercent}% (${if (hardware.isCharging) "চার্জ হচ্ছে" else "ডিসচার্জিং"}) • নেটওয়ার্ক: ${hardware.networkType}", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -887,6 +909,8 @@ fun SettingsScreen(
     var pitchSlider by remember(settings.voicePitch) { mutableFloatStateOf(settings.voicePitch) }
     var volumeSlider by remember(settings.voiceVolume) { mutableFloatStateOf(settings.voiceVolume) }
     var intensitySlider by remember(settings.emotionIntensity) { mutableFloatStateOf(settings.emotionIntensity) }
+    var showDebugTokenInput by remember { mutableStateOf(false) }
+    var manualDebugToken by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -895,7 +919,7 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("Settings & Personalization", "Bengali voice, emotion tuning, App Check & privacy")
+        SectionHeader("সেটিংস ও পার্সোনালাইজেশন", "মায়ার বাংলা কণ্ঠ, ১৫টি আবেগ, ২৪ ঘণ্টা সঙ্গী ও App Check")
 
         CyberGlassCard(accentColor = NeonCyan) {
             Row(
@@ -904,16 +928,16 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Cyberpunk Dark Theme", style = MaterialTheme.typography.titleMedium)
-                    Text("Default futuristic obsidian & neon cyan", style = MaterialTheme.typography.bodySmall)
+                    Text("ডার্ক সাইবারপাঙ্ক থিম", style = MaterialTheme.typography.titleMedium)
+                    Text("ডিফল্ট গভীর নীল ও নিওন সায়ান থিম", style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked = settings.darkTheme, onCheckedChange = { viewModel.setDarkTheme(it) })
             }
             Spacer(Modifier.height(10.dp))
-            Text("Default Companion Language (বাংলা (BD) Default)", style = MaterialTheme.typography.labelMedium)
+            Text("মায়ার মূল ভাষা (বাংলাদেশি বাংলা ডিফল্ট)", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("bn" to "বাংলা (BD)", "en" to "English", "hi" to "हिन्दी").forEach { (code, label) ->
+                listOf("bn" to "বাংলা (BD)", "en" to "ইংরেজি", "hi" to "হিন্দি").forEach { (code, label) ->
                     FilterChip(
                         selected = settings.languageCode == code,
                         onClick = { viewModel.setLanguage(code) },
@@ -922,24 +946,60 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Text("Adaptive Performance Mode", style = MaterialTheme.typography.labelMedium)
+            Text("পারফরম্যান্স মোড", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("ultra", "balanced", "battery_saver").forEach { mode ->
+                listOf("ultra" to "আল্ট্রা", "balanced" to "সুষম", "battery_saver" to "ব্যাটারি সাশ্রয়").forEach { (mode, label) ->
                     FilterChip(
                         selected = settings.adaptivePerformanceMode == mode,
                         onClick = { viewModel.setPerformanceMode(mode) },
-                        label = { Text(mode.uppercase()) }
+                        label = { Text(label) }
                     )
                 }
             }
         }
 
-        // Permanent Female Bengali Voice & Full 11-Emotion Engine Settings
+        // ২৪ ঘণ্টা সঙ্গী ও কল ঘোষণা সেটিংস
+        CyberGlassCard(accentColor = CyberPurple) {
+            SectionHeader("২৪ ঘণ্টা সঙ্গী ও কল ঘোষণা", "ব্যাকগ্রাউন্ড ওয়েক-ওয়ার্ড এবং ইনকামিং কল ঘোষণা")
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ওয়েক-ওয়ার্ড শোনা (\"মায়া\" / \"বেবি\")", style = MaterialTheme.typography.bodyMedium)
+                    Text("অ্যাপ ব্যাকগ্রাউন্ডে থাকলে ডাকে সাড়া দেওয়ার চেষ্টা করবে", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.wakeWordEnabled, onCheckedChange = { viewModel.setWakeWordEnabled(it) })
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ইনকামিং কল বাংলায় ঘোষণা", style = MaterialTheme.typography.bodyMedium)
+                    Text("ফোনে কল এলে কলারের নাম বাংলায় বলে শোনাবে", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(checked = settings.callAnnouncementEnabled, onCheckedChange = { viewModel.setCallAnnouncementEnabled(it) })
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("কল ঘোষণা সাময়িক মিউট রাখুন", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Switch(checked = settings.callAnnouncementMuted, onCheckedChange = { viewModel.setCallAnnouncementMuted(it) })
+            }
+        }
+
+        // স্থায়ী নারী কণ্ঠ ও ১৫টি আবেগ
         CyberGlassCard(accentColor = NeonGreen) {
             SectionHeader(
-                title = "স্থায়ী বাংলা নারী কণ্ঠ ও ১১টি আবেগ (Voice Engine)",
-                subtitle = "$ttsBackend • সক্রিয় আবেগ: ${currentEmotion.labelBn}",
+                title = "স্থায়ী বাংলা নারী কণ্ঠ ও ১৫টি আবেগ",
+                subtitle = "$ttsBackend • বর্তমান আবেগ: ${currentEmotion.labelBn}",
                 badge = activeVoiceLabel.take(18),
                 badgeColor = NeonGreen
             )
@@ -953,8 +1013,8 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("এপে প্রবেশেই কথা বলবে (Auto-Greet)", style = MaterialTheme.typography.bodyMedium)
-                    Text("অ্যাপ ওপেন করার সাথে সাথে মিষ্টি বাংলায় স্বাগত জানাবে", style = MaterialTheme.typography.labelSmall)
+                    Text("অ্যাপে প্রবেশেই মিষ্টি শুভেচ্ছা বলবে", style = MaterialTheme.typography.bodyMedium)
+                    Text("অ্যাপ ওপেন করার সাথে সাথে মায়া বাংলায় কথা বলবে", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.autoGreetOnLaunch, onCheckedChange = { viewModel.setAutoGreetOnLaunch(it) })
             }
@@ -965,8 +1025,8 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Cloud Expressive Female TTS (Gemini)", style = MaterialTheme.typography.bodyMedium)
-                    Text("একই স্থায়ী ১৮ বছরের নারী কণ্ঠে ১১টি বাস্তব আবেগ", style = MaterialTheme.typography.labelSmall)
+                    Text("আবেগপূর্ণ ক্লাউড নারী কণ্ঠ (Gemini)", style = MaterialTheme.typography.bodyMedium)
+                    Text("একই স্থায়ী ১৮ বছরের নারী কণ্ঠে ১৫টি জীবন্ত আবেগ (অফলাইনে লোকাল কণ্ঠ)", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.useCloudEmotionalTts, onCheckedChange = { viewModel.setUseCloudEmotionalTts(it) })
             }
@@ -977,7 +1037,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("উত্তর সবসময় বাংলা কণ্ঠে বলবে (Auto-Speak)", style = MaterialTheme.typography.bodyMedium)
+                    Text("উত্তর সবসময় বাংলা কণ্ঠে শোনাবে", style = MaterialTheme.typography.bodyMedium)
                     Text("প্রতিটি উত্তর টেক্সট ও মিষ্টি কণ্ঠে শোনাবে", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.autoSpeakReplies, onCheckedChange = { viewModel.setAutoSpeak(it) })
@@ -988,14 +1048,14 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("কণ্ঠ মিউট রাখুন (Mute Speaker)", style = MaterialTheme.typography.bodyMedium)
+                Text("মায়ার কণ্ঠ মিউট রাখুন", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = settings.voiceMuted, onCheckedChange = { viewModel.setVoiceMuted(it) })
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Permanent Female Voice Identity (একই স্থায়ী কণ্ঠ)", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+            Text("স্থায়ী নারী কণ্ঠের পরিচয়", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                com.example.voice.BengaliVoiceEngine.PERMANENT_FEMALE_IDENTITIES.forEach { opt ->
+                BengaliVoiceEngine.PERMANENT_FEMALE_IDENTITIES.forEach { opt ->
                     FilterChip(
                         selected = settings.permanentVoiceIdentity == opt.id,
                         onClick = { viewModel.setPermanentVoiceIdentity(opt.id) },
@@ -1005,12 +1065,12 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Voice Emotion Selection (Auto বা ম্যানুয়াল — ট্যাপ করে টেস্ট করুন)", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+            Text("১৫টি আবেগ নির্বাচন (ট্যাপ করে শুনুন)", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(
                     selected = settings.emotionMode == "AUTO",
                     onClick = { viewModel.setEmotionMode("AUTO") },
-                    label = { Text("Auto (Context)") }
+                    label = { Text("স্বয়ংক্রিয় (প্রসঙ্গ বুঝে)") }
                 )
                 VoiceEmotion.entries.forEach { emotion ->
                     FilterChip(
@@ -1019,19 +1079,19 @@ fun SettingsScreen(
                             viewModel.setEmotionMode(emotion.name)
                             viewModel.testEmotionVoice(emotion)
                         },
-                        label = { Text("${emotion.labelEn} (${emotion.labelBn.substringBefore(" ")})") }
+                        label = { Text(emotion.labelBn) }
                     )
                 }
             }
 
             if (availableVoices.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Offline Backup Android TTS Female Voice", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+                Text("অফলাইন ব্যাকআপ নারী কণ্ঠ (Android TTS)", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
                         selected = settings.selectedTtsVoiceName.isBlank(),
                         onClick = { viewModel.setSelectedTtsVoiceName("") },
-                        label = { Text("Auto Sweet Female") }
+                        label = { Text("সেরা মিষ্টি নারী কণ্ঠ") }
                     )
                     availableVoices.take(6).forEach { v ->
                         FilterChip(
@@ -1044,7 +1104,7 @@ fun SettingsScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Emotion Intensity (আবেগের গভীরতা): ${String.format(Locale.US, "%.2fx", intensitySlider)}", style = MaterialTheme.typography.labelSmall)
+            Text("আবেগের গভীরতা: ${String.format(Locale.US, "%.2fx", intensitySlider)}", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = intensitySlider,
                 onValueChange = { intensitySlider = it },
@@ -1052,7 +1112,7 @@ fun SettingsScreen(
                 onValueChangeFinished = { viewModel.setEmotionIntensity(intensitySlider) }
             )
 
-            Text("Speaking Speed: ${String.format(Locale.US, "%.2fx", speedSlider)}", style = MaterialTheme.typography.labelSmall)
+            Text("কথা বলার গতি: ${String.format(Locale.US, "%.2fx", speedSlider)}", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = speedSlider,
                 onValueChange = { speedSlider = it },
@@ -1060,7 +1120,7 @@ fun SettingsScreen(
                 onValueChangeFinished = { viewModel.setVoiceParams(speedSlider, pitchSlider) }
             )
 
-            Text("Female Pitch (বয়স ও মিষ্টতা): ${String.format(Locale.US, "%.2f", pitchSlider)}", style = MaterialTheme.typography.labelSmall)
+            Text("কণ্ঠের মিষ্টতা ও সুর: ${String.format(Locale.US, "%.2f", pitchSlider)}", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = pitchSlider,
                 onValueChange = { pitchSlider = it },
@@ -1068,7 +1128,7 @@ fun SettingsScreen(
                 onValueChangeFinished = { viewModel.setVoiceParams(speedSlider, pitchSlider) }
             )
 
-            Text("Voice Volume: ${(volumeSlider * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+            Text("ভলিউম: ${(volumeSlider * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = volumeSlider,
                 onValueChange = { volumeSlider = it },
@@ -1087,7 +1147,7 @@ fun SettingsScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
-                    Text("Test Emotional Voice")
+                    Text("আবেগীয় কণ্ঠ পরীক্ষা করুন")
                 }
                 if (isSpeaking) {
                     Button(
@@ -1095,9 +1155,9 @@ fun SettingsScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                         modifier = Modifier.testTag("settings_stop_speaking")
                     ) {
-                        Icon(Icons.Default.Stop, contentDescription = "Stop AI speaking")
+                        Icon(Icons.Default.Stop, contentDescription = "কথা থামান")
                         Spacer(Modifier.width(4.dp))
-                        Text("Stop")
+                        Text("থামুন")
                     }
                 }
             }
@@ -1106,24 +1166,24 @@ fun SettingsScreen(
                 onClick = {
                     val intent = Intent("com.android.settings.TTS_SETTINGS")
                     runCatching { context.startActivity(intent) }.onFailure {
-                        Toast.makeText(context, "Android TTS Settings খোলা যায়নি", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Android TTS সেটিংস খোলা যায়নি", Toast.LENGTH_SHORT).show()
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Open Android Text-to-Speech Settings (Bengali Voice Pack)") }
+            ) { Text("Android Text-to-Speech সেটিংস (বাংলা ভয়েস প্যাক)") }
         }
 
-        // Online Search & Screen Safety Card
+        // অনলাইন সার্চ ও স্ক্রিন শেয়ারিং
         CyberGlassCard(accentColor = ElectricBlue) {
-            SectionHeader("Online Search & Screen Understanding")
+            SectionHeader("অনলাইন সার্চ ও স্ক্রিন শেয়ারিং")
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Online Internet Search (Google Search)", style = MaterialTheme.typography.bodyMedium)
-                    Text("সর্বশেষ তথ্যের জন্য Google Search ব্যবহার করবে", style = MaterialTheme.typography.labelSmall)
+                    Text("অনলাইন ইন্টারনেট সার্চ (Google Search)", style = MaterialTheme.typography.bodyMedium)
+                    Text("সাম্প্রতিক তথ্যের জন্য গুগল সার্চ ব্যবহার করবে", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.onlineSearchEnabled, onCheckedChange = { viewModel.setOnlineSearchEnabled(it) })
             }
@@ -1133,9 +1193,9 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Screen Sharing Status", style = MaterialTheme.typography.bodyMedium)
+                Text("স্ক্রিন শেয়ারিং অবস্থা", style = MaterialTheme.typography.bodyMedium)
                 StatusPill(
-                    text = if (screenSharingActive) "ACTIVE" else "STOPPED",
+                    text = if (screenSharingActive) "চালু আছে" else "বন্ধ আছে",
                     color = if (screenSharingActive) NeonGreen else NeonCyan
                 )
             }
@@ -1146,24 +1206,30 @@ fun SettingsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                     modifier = Modifier.fillMaxWidth().testTag("settings_stop_screen_share")
                 ) {
-                    Icon(Icons.Default.StopScreenShare, contentDescription = "Stop screen sharing")
+                    Icon(Icons.Default.StopScreenShare, contentDescription = "স্ক্রিন শেয়ার বন্ধ")
                     Spacer(Modifier.width(6.dp))
-                    Text("Stop Screen Sharing Immediately")
+                    Text("স্ক্রিন শেয়ারিং এখনই বন্ধ করুন")
                 }
             }
         }
 
-        // Firebase App Check Health Card (never reveals secrets or raw debug token strings)
+        // Firebase App Check অবস্থা ও রিকভারি
         val appCheckColor = when (appCheckStatus.health) {
             AppCheckHealth.VERIFIED -> NeonGreen
             AppCheckHealth.INVALID_OR_UNREGISTERED, AppCheckHealth.ERROR -> CyberRed
             AppCheckHealth.INITIALIZING, AppCheckHealth.REFRESHING -> CyberAmber
         }
+        val appCheckBadge = when (appCheckStatus.health) {
+            AppCheckHealth.VERIFIED -> "সঠিক"
+            AppCheckHealth.INVALID_OR_UNREGISTERED, AppCheckHealth.ERROR -> "ত্রুটি"
+            AppCheckHealth.INITIALIZING -> "চালু হচ্ছে"
+            AppCheckHealth.REFRESHING -> "রিফ্রেশ হচ্ছে"
+        }
         CyberGlassCard(accentColor = appCheckColor) {
             SectionHeader(
-                title = "Firebase & App Check Health",
+                title = "Firebase ও App Check অবস্থা",
                 subtitle = appCheckStatus.providerLabel,
-                badge = appCheckStatus.health.name,
+                badge = appCheckBadge,
                 badgeColor = appCheckColor
             )
             Spacer(Modifier.height(6.dp))
@@ -1173,20 +1239,52 @@ fun SettingsScreen(
                 onClick = { viewModel.refreshAppCheck() },
                 modifier = Modifier.fillMaxWidth().testTag("settings_refresh_app_check")
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = "Refresh App Check Token")
+                Icon(Icons.Default.Refresh, contentDescription = "টোকেন রিফ্রেশ")
                 Spacer(Modifier.width(6.dp))
-                Text("Refresh App Check Token")
+                Text("App Check টোকেন রিফ্রেশ করুন")
+            }
+            Spacer(Modifier.height(6.dp))
+            OutlinedButton(
+                onClick = { viewModel.resetAppCheckToRecaptcha() },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("রিসেট: reCAPTCHA Enterprise মোড")
+            }
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = { showDebugTokenInput = !showDebugTokenInput }) {
+                Text(if (showDebugTokenInput) "ডেভেলপার ডিবাগ টোকেন লুকান" else "ঐচ্ছিক: নিবন্ধিত Firebase Debug Token দিন")
+            }
+            if (showDebugTokenInput) {
+                OutlinedTextField(
+                    value = manualDebugToken,
+                    onValueChange = { manualDebugToken = it },
+                    label = { Text("Firebase Console Debug Token UUID") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                Button(
+                    onClick = {
+                        viewModel.saveManualAppCheckDebugToken(manualDebugToken)
+                        manualDebugToken = ""
+                        showDebugTokenInput = false
+                    },
+                    enabled = manualDebugToken.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("ডিবাগ টোকেন সেভ ও যাচাই করুন")
+                }
             }
         }
 
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("Account")
-            Text("Signed in as: $userEmail", style = MaterialTheme.typography.bodyMedium)
+            SectionHeader("গুগল অ্যাকাউন্ট")
+            Text("সাইন-ইন করা আছে: $userEmail", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
                 onClick = { signOut(credentialManager, scope) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Sign Out") }
+            ) { Text("সাইন আউট করুন") }
         }
     }
 }

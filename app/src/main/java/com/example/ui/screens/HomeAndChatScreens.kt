@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.media.projection.MediaProjectionManager
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -116,8 +115,8 @@ import java.util.Date
 import java.util.Locale
 
 private fun languageDisplayBadge(code: String): String = when (code) {
-    "en" -> "EN"
-    "hi" -> "हिन्दी"
+    "en" -> "ইংরেজি"
+    "hi" -> "হিন্দি"
     else -> "বাংলা (BD)"
 }
 
@@ -139,9 +138,13 @@ fun HomeDashboardScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val hardware by viewModel.hardwareSnapshot.collectAsStateWithLifecycle()
     val ttsBackend by viewModel.activeTtsBackend.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val voiceServiceRunning by viewModel.voiceServiceRunning.collectAsStateWithLifecycle()
+    val wakeWordListening by viewModel.wakeWordListening.collectAsStateWithLifecycle()
+    val lastCall by viewModel.lastIncomingCall.collectAsStateWithLifecycle()
 
     val dateStr = remember {
-        SimpleDateFormat("EEE, dd MMM yyyy • hh:mm a", Locale.getDefault()).format(Date())
+        SimpleDateFormat("EEE, dd MMM yyyy • hh:mm a", Locale("bn", "BD")).format(Date())
     }
 
     val context = LocalContext.current
@@ -160,7 +163,7 @@ fun HomeDashboardScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Hero Banner + Anime Avatar + Bengali Welcome
+        // হিরো ব্যানার ও মায়া অবতার
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -168,7 +171,7 @@ fun HomeDashboardScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_cyber_hero_banner_1797350341429),
-                contentDescription = "Cyberpunk Neural Command Backdrop",
+                contentDescription = "মায়া এআই ব্যাকড্রপ",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
             )
@@ -195,9 +198,9 @@ fun HomeDashboardScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "JEET AI ULTRA",
+                            text = "মায়া AI আল্ট্রা",
                             style = MaterialTheme.typography.headlineLarge,
                             color = NeonCyan
                         )
@@ -208,13 +211,16 @@ fun HomeDashboardScreen(
                         )
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        StatusPill(
+                            text = if (isOnline) "অনলাইন মোড" else "অফলাইন মোড",
+                            color = if (isOnline) NeonGreen else CyberAmber
+                        )
                         StatusPill(text = languageDisplayBadge(settings.languageCode), color = NeonCyan)
-                        StatusPill(text = ttsBackend.take(26), color = CyberPurple)
                         StatusPill(
                             text = when (appCheck.health) {
-                                AppCheckHealth.VERIFIED -> "APP CHECK OK"
-                                AppCheckHealth.INVALID_OR_UNREGISTERED, AppCheckHealth.ERROR -> "APP CHECK ERR"
-                                else -> hardware.networkType.uppercase()
+                                AppCheckHealth.VERIFIED -> "অ্যাপ চেক ঠিক আছে"
+                                AppCheckHealth.INVALID_OR_UNREGISTERED, AppCheckHealth.ERROR -> "অ্যাপ চেক ত্রুটি"
+                                else -> ttsBackend.take(22)
                             },
                             color = when (appCheck.health) {
                                 AppCheckHealth.VERIFIED -> NeonGreen
@@ -235,10 +241,17 @@ fun HomeDashboardScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "নমস্কার $userDisplayName! আমি জিত — আজ আপনাকে কীভাবে সাহায্য করতে পারি?",
+                    text = "হ্যালো বেবি ($userDisplayName)! মায়া তোমার কথা শুনছে — বলো আজ কীভাবে সাহায্য করবো?",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White
                 )
+                if (voiceServiceRunning) {
+                    Spacer(Modifier.height(6.dp))
+                    StatusPill(
+                        text = if (wakeWordListening) "২৪ ঘণ্টা সঙ্গী চালু • \"মায়া / বেবি\" শুনছে" else "২৪ ঘণ্টা সঙ্গী সার্ভিস চালু",
+                        color = NeonGreen
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
 
                 FlowRow(
@@ -262,9 +275,9 @@ fun HomeDashboardScreen(
                             .height(48.dp)
                             .testTag("home_voice_activate_button")
                     ) {
-                        Icon(Icons.Default.Mic, contentDescription = "Activate Voice")
+                        Icon(Icons.Default.Mic, contentDescription = "ভয়েস চালু করুন")
                         Spacer(Modifier.width(6.dp))
-                        Text("কথা বলুন (Voice)")
+                        Text("মায়ার সাথে কথা বলুন")
                     }
 
                     FilledTonalButton(
@@ -273,9 +286,9 @@ fun HomeDashboardScreen(
                             .height(48.dp)
                             .testTag("home_open_chat_button")
                     ) {
-                        Icon(Icons.Default.AutoAwesome, contentDescription = "Open AI Chat")
+                        Icon(Icons.Default.AutoAwesome, contentDescription = "চ্যাট খুলুন")
                         Spacer(Modifier.width(6.dp))
-                        Text("AI Chat")
+                        Text("মায়া চ্যাট")
                     }
 
                     if (isSpeaking) {
@@ -284,7 +297,7 @@ fun HomeDashboardScreen(
                             colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                             modifier = Modifier.height(48.dp)
                         ) {
-                            Icon(Icons.Default.Stop, contentDescription = "Stop AI Speaking")
+                            Icon(Icons.Default.Stop, contentDescription = "কথা থামান")
                             Spacer(Modifier.width(4.dp))
                             Text("থামুন")
                         }
@@ -293,33 +306,44 @@ fun HomeDashboardScreen(
             }
         }
 
-        // Quick Actions & Content Creation Shortcuts
-        SectionHeader("Command Shortcuts", "One-tap launch for core neural modules")
+        lastCall?.let { call ->
+            CyberGlassCard(accentColor = NeonGreen) {
+                SectionHeader(
+                    "সর্বশেষ কল ঘোষণা",
+                    "বেবি, তোমার ফোনে ${call.callerLabel} কল করেছে",
+                    badge = call.sourceApp
+                )
+            }
+        }
+
+        // দ্রুত কমান্ড শর্টকাট
+        SectionHeader("দ্রুত শর্টকাট", "এক ট্যাপে মায়ার সব সুবিধা খুলুন")
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             QuickShortcutButton(
-                label = if (screenSharing) "Screen Active" else "Screen Share",
+                label = if (screenSharing) "স্ক্রিন চালু" else "স্ক্রিন শেয়ার",
                 icon = if (screenSharing) Icons.Default.StopScreenShare else Icons.Default.ScreenShare,
                 color = if (screenSharing) NeonGreen else NeonCyan
             ) { onNavigate("screen_share") }
-            QuickShortcutButton("Voice Chat", Icons.Default.Mic, NeonGreen) { onNavigate("voice") }
-            QuickShortcutButton("Image Studio", Icons.Default.Image, NeonCyan) { onNavigate("image_studio") }
-            QuickShortcutButton("YouTube Studio", Icons.Default.PlayCircle, Color(0xFFFF4D6D)) { onNavigate("youtube_studio") }
-            QuickShortcutButton("Phone Control", Icons.Default.PhoneAndroid, NeonGreen) { onNavigate("phone_control") }
-            QuickShortcutButton("AI Agents", Icons.Default.SmartToy, CyberPurple) { onNavigate("agents") }
-            QuickShortcutButton("Planner", Icons.Default.CalendarMonth, NeonCyan) { onNavigate("planner") }
-            QuickShortcutButton("Cybersecurity", Icons.Default.Security, NeonGreen) { onNavigate("cybersecurity") }
+            QuickShortcutButton("ভয়েস চ্যাট", Icons.Default.Mic, NeonGreen) { onNavigate("voice") }
+            QuickShortcutButton("ভাসমান বাবল", Icons.Default.AutoAwesome, CyberPurple) { onNavigate("floating") }
+            QuickShortcutButton("ছবি স্টুডিও", Icons.Default.Image, NeonCyan) { onNavigate("image_studio") }
+            QuickShortcutButton("ইউটিউব স্টুডিও", Icons.Default.PlayCircle, Color(0xFFFF4D6D)) { onNavigate("youtube_studio") }
+            QuickShortcutButton("ফোন কন্ট্রোল", Icons.Default.PhoneAndroid, NeonGreen) { onNavigate("phone_control") }
+            QuickShortcutButton("এআই এজেন্ট", Icons.Default.SmartToy, CyberPurple) { onNavigate("agents") }
+            QuickShortcutButton("দৈনিক প্ল্যানার", Icons.Default.CalendarMonth, NeonCyan) { onNavigate("planner") }
+            QuickShortcutButton("সাইবার নিরাপত্তা", Icons.Default.Security, NeonGreen) { onNavigate("cybersecurity") }
         }
 
-        // Today's Tasks & Upcoming Reminders
+        // আজকের কাজ ও রিমাইন্ডার
         CyberGlassCard(accentColor = NeonCyan) {
             SectionHeader(
-                title = "Today's Tasks & Reminders",
+                title = "আজকের কাজ ও রিমাইন্ডার",
                 badge = when (val s = tasksState) {
-                    is StreamUiState.Success -> "${s.data.count { !it.completed }} PENDING"
-                    else -> "SYNC"
+                    is StreamUiState.Success -> "${s.data.count { !it.completed }}টি বাকি"
+                    else -> "সিঙ্ক"
                 }
             )
             Spacer(Modifier.height(8.dp))
@@ -330,8 +354,8 @@ fun HomeDashboardScreen(
                     val active = state.data.filter { !it.completed }.take(4)
                     if (active.isEmpty()) {
                         EmptyCyberState(
-                            "No pending tasks",
-                            "জিত-কে বাংলায় বলুন বা Planner খুলে আপনার কাজ যোগ করুন।"
+                            "কোনো বাকি কাজ নেই",
+                            "বেবি, মায়াকে বাংলায় বলো অথবা দৈনিক প্ল্যানারে গিয়ে নতুন কাজ যোগ করো।"
                         )
                     } else {
                         active.forEach { task ->
@@ -359,50 +383,50 @@ fun HomeDashboardScreen(
             }
         }
 
-        // YouTube Channel & Hardware Telemetry Card
+        // ইউটিউব ও ডিভাইস স্ট্যাটাস
         CyberGlassCard(accentColor = CyberPurple) {
             SectionHeader(
-                title = "YouTube & Device Status",
-                badge = if (settings.youtubeAccessTokenPresent) "YT CONNECTED" else "YT NOT LINKED",
+                title = "ইউটিউব ও ডিভাইস অবস্থা",
+                badge = if (settings.youtubeAccessTokenPresent) "চ্যানেল যুক্ত" else "যুক্ত নেই",
                 badgeColor = if (settings.youtubeAccessTokenPresent) NeonGreen else CyberAmber
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = if (settings.youtubeAccessTokenPresent) {
-                    "Connected Channel: ${settings.youtubeChannelName}"
+                    "যুক্ত চ্যানেল: ${settings.youtubeChannelName}"
                 } else {
-                    "Connect your YouTube OAuth token in YouTube Studio for live channel stats & thumbnail uploads."
+                    "লাইভ পরিসংখ্যান ও থাম্বনেইল আপলোডের জন্য ইউটিউব স্টুডিওতে টোকেন যুক্ত করো।"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "Runtime Hardware: ${hardware.manufacturer} ${hardware.model} • ${hardware.androidVersion} • " +
-                    "RAM ${String.format(Locale.US, "%.1f", hardware.totalRamGb)} GB • " +
-                    "Free Storage ${String.format(Locale.US, "%.1f", hardware.freeStorageGb)} GB",
+                text = "ডিভাইস: ${hardware.manufacturer} ${hardware.model} • ${hardware.androidVersion} • " +
+                    "র‍্যাম ${String.format(Locale.US, "%.1f", hardware.totalRamGb)} জিবি • " +
+                    "খালি জায়গা ${String.format(Locale.US, "%.1f", hardware.freeStorageGb)} জিবি",
                 style = MaterialTheme.typography.labelSmall,
                 color = NeonCyan
             )
         }
 
-        // Recent Activity
+        // সাম্প্রতিক কার্যক্রম
         CyberGlassCard(accentColor = NeonGreen) {
-            SectionHeader("Recent Activity", "Verified audit trail")
+            SectionHeader("সাম্প্রতিক কার্যক্রম", "সুরক্ষিত লগ তালিকা")
             Spacer(Modifier.height(6.dp))
             when (val state = logsState) {
                 is StreamUiState.Success -> {
                     val logs = state.data.take(4)
                     if (logs.isEmpty()) {
                         Text(
-                            "No activity events recorded yet.",
+                            "এখনো কোনো কার্যক্রম রেকর্ড হয়নি।",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     } else {
                         logs.forEach { log ->
                             Text(
-                                text = "[${log.module}] ${log.action} — ${log.status.uppercase()}",
+                                text = "[${log.module}] ${log.action} — ${log.status}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(vertical = 3.dp)
@@ -439,7 +463,6 @@ private fun QuickShortcutButton(
 fun AiChatScreen(viewModel: JeetMainViewModel) {
     val chatsState by viewModel.chatsState.collectAsStateWithLifecycle()
     val streamState by viewModel.chatStreamingState.collectAsStateWithLifecycle()
-    val orbState by viewModel.orbState.collectAsStateWithLifecycle()
     val isListening by viewModel.voiceEngine.isListening.collectAsStateWithLifecycle()
     val isSpeaking by viewModel.voiceEngine.isSpeaking.collectAsStateWithLifecycle()
     val micState by viewModel.micState.collectAsStateWithLifecycle()
@@ -448,6 +471,8 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
     val appCheck by viewModel.appCheckStatus.collectAsStateWithLifecycle()
     val screenSharing by viewModel.screenSharingActive.collectAsStateWithLifecycle()
     val screenConsent by viewModel.screenUploadConsent.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val pendingAction by viewModel.pendingConfirmationAction.collectAsStateWithLifecycle()
 
     var inputText by remember { mutableStateOf("") }
     var attachedBitmap by remember { mutableStateOf<Bitmap?>(null) }
@@ -474,11 +499,28 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
         viewModel.onScreenCapturePermissionResult(result.resultCode, result.data)
     }
 
+    pendingAction?.let { action ->
+        AlertDialog(
+            onDismissRequest = { viewModel.cancelPendingAction() },
+            title = { Text(action.titleBn) },
+            text = { Text(action.summaryBn) },
+            confirmButton = {
+                Button(
+                    onClick = { viewModel.confirmPendingAction() },
+                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = CyberObsidian)
+                ) { Text("নিশ্চিত করুন") }
+            },
+            dismissButton = {
+                TextButton(onClick = { viewModel.cancelPendingAction() }) { Text("বাতিল") }
+            }
+        )
+    }
+
     if (confirmClearDialog) {
         AlertDialog(
             onDismissRequest = { confirmClearDialog = false },
-            title = { Text("চ্যাট হিস্ট্রি মুছবেন?") },
-            text = { Text("আপনার এই চ্যাটের সব বার্তা মুছে ফেলা হবে। নিশ্চিত করতে চাইলে Delete চাপুন।") },
+            title = { Text("চ্যাট ইতিহাস মুছবেন?") },
+            text = { Text("বেবি, তোমার এই চ্যাটের সব বার্তা মুছে ফেলা হবে। নিশ্চিত করতে চাইলে মুছুন চাপো।") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -486,10 +528,10 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                         viewModel.clearChatHistory()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White)
-                ) { Text("Delete") }
+                ) { Text("হ্যাঁ, মুছুন") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearDialog = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmClearDialog = false }) { Text("বাতিল") }
             }
         )
     }
@@ -518,19 +560,26 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SectionHeader(
-                title = "JEET AI Chat",
-                subtitle = "${languageDisplayBadge(settings.languageCode)} • স্বয়ংক্রিয় কণ্ঠ ও টেক্সট",
-                badge = orbState.name
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text("মায়া এআই চ্যাট", style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    "${languageDisplayBadge(settings.languageCode)} • স্বয়ংক্রিয় নারী কণ্ঠ ও টেক্সট",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
+                StatusPill(
+                    text = if (isOnline) "অনলাইন" else "অফলাইন",
+                    color = if (isOnline) NeonGreen else CyberAmber
+                )
                 IconButton(
                     onClick = { viewModel.setVoiceMuted(!settings.voiceMuted) },
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         if (settings.voiceMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                        contentDescription = if (settings.voiceMuted) "Unmute Voice" else "Mute Voice",
+                        contentDescription = if (settings.voiceMuted) "কণ্ঠ চালু করুন" else "কণ্ঠ মিউট করুন",
                         tint = if (settings.voiceMuted) CyberAmber else NeonCyan
                     )
                 }
@@ -538,12 +587,12 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                     onClick = { confirmClearDialog = true },
                     modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(Icons.Default.DeleteSweep, contentDescription = "Clear chat history")
+                    Icon(Icons.Default.DeleteSweep, contentDescription = "চ্যাট ইতিহাস মুছুন")
                 }
             }
         }
 
-        // Control & Connection Status Strip
+        // কন্ট্রোল ও স্ট্যাটাস সারি
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -554,7 +603,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                 selected = settings.onlineSearchEnabled,
                 onClick = { viewModel.setOnlineSearchEnabled(!settings.onlineSearchEnabled) },
                 leadingIcon = { Icon(Icons.Default.Public, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                label = { Text(if (settings.onlineSearchEnabled) "Online Search ON" else "Online Search OFF", style = MaterialTheme.typography.labelSmall) }
+                label = { Text(if (settings.onlineSearchEnabled) "অনলাইন সার্চ চালু" else "অনলাইন সার্চ বন্ধ", style = MaterialTheme.typography.labelSmall) }
             )
             FilterChip(
                 selected = screenSharing,
@@ -569,7 +618,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                         modifier = Modifier.size(16.dp)
                     )
                 },
-                label = { Text(if (screenSharing) "Stop Screen" else "Share Screen", style = MaterialTheme.typography.labelSmall) }
+                label = { Text(if (screenSharing) "স্ক্রিন বন্ধ" else "স্ক্রিন শেয়ার", style = MaterialTheme.typography.labelSmall) }
             )
             if (isSpeaking) {
                 Button(
@@ -577,15 +626,15 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                     modifier = Modifier.height(34.dp)
                 ) {
-                    Icon(Icons.Default.Stop, contentDescription = "Stop AI Speaking", modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Stop, contentDescription = "মায়ার কথা থামান", modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("থামুন (Stop)", style = MaterialTheme.typography.labelSmall)
+                    Text("থামুন", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
 
-        // Connection / App Check / Mic Error Status Banner
-        if (appCheck.health == AppCheckHealth.INVALID_OR_UNREGISTERED || appCheck.health == AppCheckHealth.ERROR) {
+        // অ্যাপ চেক ও মাইক্রোফোন ত্রুটি বার্তা
+        if (isOnline && (appCheck.health == AppCheckHealth.INVALID_OR_UNREGISTERED || appCheck.health == AppCheckHealth.ERROR)) {
             CyberGlassCard(accentColor = CyberRed, modifier = Modifier.padding(vertical = 4.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -594,9 +643,9 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                 ) {
                     Text(appCheck.statusDetail, style = MaterialTheme.typography.bodySmall, color = CyberRed, modifier = Modifier.weight(1f))
                     TextButton(onClick = { viewModel.refreshAppCheck() }) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh App Check", modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Refresh, contentDescription = "টোকেন রিফ্রেশ", modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Refresh")
+                        Text("রিফ্রেশ")
                     }
                 }
             }
@@ -604,7 +653,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
 
         if (micState != MicLifecycleState.IDLE) {
             StatusPill(
-                text = if (isListening) "শুনছি... (${micState.labelBn})" else micState.labelBn,
+                text = if (isListening) "মায়া শুনছে... (${micState.labelBn})" else micState.labelBn,
                 color = if (micState == MicLifecycleState.ERROR) CyberRed else NeonGreen,
                 modifier = Modifier.padding(vertical = 2.dp)
             )
@@ -613,15 +662,16 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             Text(voiceError!!, style = MaterialTheme.typography.labelSmall, color = CyberAmber, modifier = Modifier.padding(bottom = 4.dp))
         }
 
-        // Quick Bengali prompts
+        // দ্রুত বাংলা প্রশ্ন ও লোকাল কমান্ড চিপস
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.padding(vertical = 2.dp)
         ) {
             listOf(
+                "মেসেঞ্জার ওপেন করো",
+                "এখন কয়টা বাজে?",
                 "আজকের দিনের পরিকল্পনা সাজিয়ে দাও",
-                "বাংলায় সহজ করে কোয়ান্টাম কম্পিউটিং বোঝাও",
-                "একটি সুন্দর বাংলা গল্প বলো"
+                "বাংলায় সুন্দর একটা গল্প বলো"
             ).forEach { chip ->
                 AssistChip(
                     onClick = { viewModel.sendChatMessage(chip, includeSharedScreenIfConsented = screenSharing && screenConsent) },
@@ -640,8 +690,8 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             if (messages.isEmpty() && streamState !is ActionUiState.Streaming) {
                 item {
                     EmptyCyberState(
-                        title = "নমস্কার! আমি জিত (JEET AI)",
-                        description = "বাংলায় কথা বলুন বা লিখুন — আমি মিষ্টি কণ্ঠে উত্তর দেব এবং স্ক্রিনেও দেখাব। প্রয়োজনে ইংরেজি বা হিন্দিতেও বলতে পারেন।"
+                        title = "হ্যালো বেবি! মায়া তোমার কথা শুনছে",
+                        description = "বাংলায় কথা বলো বা লেখো — মায়া মিষ্টি নারী কণ্ঠে উত্তর দেবে এবং যেকোনো অ্যাপ বা কাজ অফলাইনেও সামলে নেবে।"
                     )
                 }
             }
@@ -661,7 +711,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isUser) "আপনি (YOU)" else "জিত (JEET AI) • ${msg.agentTag.uppercase()}",
+                                text = if (isUser) "তুমি (বেবি)" else "মায়া AI",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isUser) NeonGreen else NeonCyan
                             )
@@ -675,7 +725,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                                 ) {
                                     Icon(
                                         if (isSpeaking) Icons.Default.Stop else Icons.AutoMirrored.Filled.VolumeUp,
-                                        contentDescription = "Speak or stop reply",
+                                        contentDescription = "কথা শোনা বা থামানো",
                                         modifier = Modifier.size(18.dp),
                                         tint = if (isSpeaking) CyberRed else NeonCyan
                                     )
@@ -692,7 +742,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                 val partial = (streamState as ActionUiState.Streaming).partial
                 item {
                     CyberGlassCard(accentColor = CyberPurple) {
-                        Text("জিত লিখছে... (Streaming)", style = MaterialTheme.typography.labelSmall, color = CyberPurple)
+                        Text("মায়া লিখছে...", style = MaterialTheme.typography.labelSmall, color = CyberPurple)
                         Spacer(Modifier.height(4.dp))
                         Text(partial, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -702,7 +752,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("জিত চিন্তা করছে... (Thinking...)", style = MaterialTheme.typography.bodySmall)
+                        Text("মায়া ভাবছে...", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             } else if (streamState is ActionUiState.Error) {
@@ -725,7 +775,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             ) {
                 Image(
                     bitmap = attachedBitmap!!.asImageBitmap(),
-                    contentDescription = "Attached image",
+                    contentDescription = "সংযুক্ত ছবি",
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(8.dp))
@@ -733,7 +783,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                 Spacer(Modifier.width(8.dp))
                 Text("ছবি যুক্ত করা হয়েছে", style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.weight(1f))
-                OutlinedButton(onClick = { attachedBitmap = null }) { Text("Remove") }
+                OutlinedButton(onClick = { attachedBitmap = null }) { Text("সরিয়ে ফেলুন") }
             }
         }
 
@@ -749,12 +799,12 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                 },
                 modifier = Modifier.size(48.dp)
             ) {
-                Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Attach Image")
+                Icon(Icons.Default.AddPhotoAlternate, contentDescription = "ছবি যুক্ত করুন")
             }
             OutlinedTextField(
                 value = inputText,
                 onValueChange = { inputText = it },
-                placeholder = { Text("বাংলায় লিখুন (বা ইংরেজি/হিন্দি)...") },
+                placeholder = { Text("মায়াকে বাংলায় লিখো...") },
                 modifier = Modifier
                     .weight(1f)
                     .testTag("chat_input_field"),
@@ -776,7 +826,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             ) {
                 Icon(
                     if (isListening) Icons.Default.Stop else Icons.Default.Mic,
-                    contentDescription = "Voice Input",
+                    contentDescription = "ভয়েস ইনপুট",
                     tint = if (isListening) CyberRed else NeonGreen
                 )
             }
@@ -795,7 +845,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                     .size(48.dp)
                     .testTag("chat_send_button")
             ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Message", tint = NeonCyan)
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "বার্তা পাঠান", tint = NeonCyan)
             }
         }
     }
@@ -817,12 +867,14 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
     val transcript by viewModel.voiceEngine.partialTranscript.collectAsStateWithLifecycle()
     val ttsLocale by viewModel.voiceEngine.ttsAvailableLanguage.collectAsStateWithLifecycle()
     val voiceServiceActive by viewModel.voiceServiceRunning.collectAsStateWithLifecycle()
+    val wakeWordListening by viewModel.wakeWordListening.collectAsStateWithLifecycle()
     val twoWayActive by viewModel.twoWayVoiceActive.collectAsStateWithLifecycle()
     val chatsState by viewModel.chatsState.collectAsStateWithLifecycle()
     val streamState by viewModel.chatStreamingState.collectAsStateWithLifecycle()
     val screenSharing by viewModel.screenSharingActive.collectAsStateWithLifecycle()
     val appCheck by viewModel.appCheckStatus.collectAsStateWithLifecycle()
     val ttsBackend by viewModel.activeTtsBackend.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val macros by viewModel.customVoiceCommands.collectAsStateWithLifecycle()
 
@@ -874,12 +926,11 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SectionHeader(
-            title = "Bengali Voice Conversation",
-            subtitle = "মিষ্টি ১৮ বছর বয়সী বাংলা নারী কণ্ঠ ও আবেগনির্ভর কথোপকথন",
+            title = "মায়া বাংলা ভয়েস কথোপকথন",
+            subtitle = "একই স্থায়ী মিষ্টি ১৮ বছর বয়সী বাংলাদেশি নারী কণ্ঠ ও ১৫টি আবেগ",
             badge = languageDisplayBadge(settings.languageCode)
         )
 
-        // Status Badges: Mic, Emotion, Connection
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -895,13 +946,15 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             )
             StatusPill(text = "আবেগ: ${emotion.labelBn}", color = CyberPurple)
             StatusPill(
-                text = if (appCheck.health == AppCheckHealth.ERROR || appCheck.health == AppCheckHealth.INVALID_OR_UNREGISTERED) {
-                    "App Check Error"
-                } else "AI Connected",
-                color = if (appCheck.health == AppCheckHealth.ERROR || appCheck.health == AppCheckHealth.INVALID_OR_UNREGISTERED) {
-                    CyberRed
-                } else NeonGreen
+                text = if (isOnline) "অনলাইন কণ্ঠ" else "অফলাইন কণ্ঠ",
+                color = if (isOnline) NeonGreen else CyberAmber
             )
+            if (wakeWordListening) {
+                StatusPill(text = "\"মায়া / বেবি\" ওয়েক-ওয়ার্ড চালু", color = NeonGreen)
+            }
+            if (isOnline && (appCheck.health == AppCheckHealth.ERROR || appCheck.health == AppCheckHealth.INVALID_OR_UNREGISTERED)) {
+                StatusPill(text = "অ্যাপ চেক সতর্কতা", color = CyberRed)
+            }
         }
 
         JeetAnimeAvatarOrb(
@@ -919,12 +972,12 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
 
         if (transcript.isNotBlank()) {
             CyberGlassCard(accentColor = NeonGreen) {
-                Text("আপনার কথা (Transcript):", style = MaterialTheme.typography.labelSmall, color = NeonGreen)
+                Text("তোমার কথা:", style = MaterialTheme.typography.labelSmall, color = NeonGreen)
                 Text(transcript, style = MaterialTheme.typography.bodyMedium)
             }
         }
 
-        // Primary Voice Controls: Speak/Interrupt, Stop AI Speaking, Mute, Speaker, Screen Share
+        // প্রধান ভয়েস বাটনসমূহ
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -951,14 +1004,14 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             ) {
                 Icon(
                     if (isListening) Icons.Default.MicOff else Icons.Default.Mic,
-                    contentDescription = "Microphone Toggle"
+                    contentDescription = "মাইক্রোফোন"
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
                     when {
-                        isListening -> "Stop Mic"
-                        isSpeaking -> "Interrupt & Speak"
-                        else -> "কথা বলুন (Speak)"
+                        isListening -> "মাইক থামান"
+                        isSpeaking -> "থামিয়ে কথা বলুন"
+                        else -> "কথা বলুন"
                     }
                 )
             }
@@ -974,9 +1027,9 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                     .height(48.dp)
                     .testTag("stop_ai_speaking_button")
             ) {
-                Icon(Icons.Default.Stop, contentDescription = "Stop AI Speaking")
+                Icon(Icons.Default.Stop, contentDescription = "মায়ার কথা থামান")
                 Spacer(Modifier.width(4.dp))
-                Text("Stop AI")
+                Text("মায়াকে থামান")
             }
 
             FilledTonalButton(
@@ -985,10 +1038,10 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             ) {
                 Icon(
                     if (settings.voiceMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Mute Toggle"
+                    contentDescription = "স্পিকার"
                 )
                 Spacer(Modifier.width(4.dp))
-                Text(if (settings.voiceMuted) "Muted" else "Speaker ON")
+                Text(if (settings.voiceMuted) "মিউট আছে" else "স্পিকার চালু")
             }
 
             FilledTonalButton(
@@ -998,22 +1051,22 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 },
                 modifier = Modifier.height(48.dp)
             ) {
-                Icon(if (screenSharing) Icons.Default.StopScreenShare else Icons.Default.ScreenShare, contentDescription = "Screen Share")
+                Icon(if (screenSharing) Icons.Default.StopScreenShare else Icons.Default.ScreenShare, contentDescription = "স্ক্রিন শেয়ার")
                 Spacer(Modifier.width(4.dp))
-                Text(if (screenSharing) "Stop Screen" else "Share Screen")
+                Text(if (screenSharing) "স্ক্রিন বন্ধ" else "স্ক্রিন শেয়ার")
             }
         }
 
-        // Latest Spoken & Readable Bengali Reply
+        // সাম্প্রতিক বাংলা উত্তর
         val recentMsgs = (chatsState as? StreamUiState.Success)?.data.orEmpty().takeLast(3)
         if (recentMsgs.isNotEmpty() || streamState is ActionUiState.Streaming || streamState is ActionUiState.Loading) {
             CyberGlassCard(accentColor = NeonCyan) {
-                SectionHeader("কথোপকথন (Readable Bengali Replies)", badge = emotion.labelBn)
+                SectionHeader("সাম্প্রতিক কথোপকথন", badge = emotion.labelBn)
                 Spacer(Modifier.height(6.dp))
                 recentMsgs.forEach { msg ->
                     val isUser = msg.role == "user"
                     Text(
-                        text = if (isUser) "আপনি: ${msg.content}" else "জিত: ${msg.content}",
+                        text = if (isUser) "তুমি: ${msg.content}" else "মায়া: ${msg.content}",
                         style = if (isUser) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = if (isUser) NeonGreen else Color.White,
                         modifier = Modifier.padding(vertical = 3.dp)
@@ -1021,22 +1074,22 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 }
                 if (streamState is ActionUiState.Streaming) {
                     Text(
-                        text = "জিত: ${(streamState as ActionUiState.Streaming).partial}",
+                        text = "মায়া: ${(streamState as ActionUiState.Streaming).partial}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = CyberPurple
                     )
                 } else if (streamState is ActionUiState.Loading) {
-                    Text("জিত চিন্তা করছে...", style = MaterialTheme.typography.bodySmall, color = CyberPurple)
+                    Text("মায়া চিন্তা করছে...", style = MaterialTheme.typography.bodySmall, color = CyberPurple)
                 }
             }
         }
 
-        // Voice Language, Permanent Female Identity, 11 Emotions & Speed/Pitch/Volume/Intensity Controls
+        // স্থায়ী কণ্ঠস্বর ও ১৫টি আবেগ ইঞ্জিন
         CyberGlassCard(accentColor = NeonCyan) {
-            Text("স্থায়ী নারী কণ্ঠস্বর ও আবেগ ইঞ্জিন (Permanent Female Voice)", style = MaterialTheme.typography.titleMedium)
-            Text("TTS Engine: $ttsBackend", style = MaterialTheme.typography.labelSmall, color = NeonGreen)
-            Text("Voice Status: $ttsLocale", style = MaterialTheme.typography.labelSmall, color = NeonCyan)
-            Text("Locked Identity: $activeVoiceLabel", style = MaterialTheme.typography.labelSmall, color = CyberPurple)
+            Text("স্থায়ী নারী কণ্ঠস্বর ও ১৫টি আবেগ ইঞ্জিন", style = MaterialTheme.typography.titleMedium)
+            Text("সক্রিয় ইঞ্জিন: $ttsBackend", style = MaterialTheme.typography.labelSmall, color = NeonGreen)
+            Text("ভয়েস অবস্থা: $ttsLocale", style = MaterialTheme.typography.labelSmall, color = NeonCyan)
+            Text("নির্ধারিত নারী কণ্ঠ: $activeVoiceLabel", style = MaterialTheme.typography.labelSmall, color = CyberPurple)
             Spacer(Modifier.height(8.dp))
 
             Row(
@@ -1045,8 +1098,8 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Two-Way Real-Time Conversation", style = MaterialTheme.typography.bodyMedium)
-                    Text("উত্তর শেষে জিত স্বয়ংক্রিয়ভাবে আবার শুনবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("দুই-তরফা সরাসরি কথোপকথন", style = MaterialTheme.typography.bodyMedium)
+                    Text("উত্তর শেষে মায়া স্বয়ংক্রিয়ভাবে আবার শুনবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(
                     checked = twoWayActive,
@@ -1065,7 +1118,10 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Expressive Cloud Female Voice (Gemini)", style = MaterialTheme.typography.bodyMedium)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("আবেগপূর্ণ ক্লাউড নারী কণ্ঠ (Gemini TTS)", style = MaterialTheme.typography.bodyMedium)
+                    Text("অফলাইনে থাকলে স্বয়ংক্রিয়ভাবে ডিভাইস বাংলা কণ্ঠ চলবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Switch(checked = settings.useCloudEmotionalTts, onCheckedChange = { viewModel.setUseCloudEmotionalTts(it) })
             }
 
@@ -1074,7 +1130,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Auto-Greet on App Open (প্রবেশেই কথা বলবে)", style = MaterialTheme.typography.bodyMedium)
+                Text("অ্যাপ খুললেই মিষ্টি শুভেচ্ছা বলবে", style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = settings.autoGreetOnLaunch, onCheckedChange = { viewModel.setAutoGreetOnLaunch(it) })
             }
 
@@ -1083,7 +1139,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Auto-Speak Replies (সর্বদা বাংলায় বলবে)", style = MaterialTheme.typography.bodyMedium)
+                Text("সব উত্তর বাংলা কণ্ঠে বলবে", style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = settings.autoSpeakReplies, onCheckedChange = { viewModel.setAutoSpeak(it) })
             }
 
@@ -1092,12 +1148,12 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Online Search Grounding", style = MaterialTheme.typography.bodyMedium)
+                Text("অনলাইন গুগল সার্চ যুক্ত রাখুন", style = MaterialTheme.typography.bodyMedium)
                 Switch(checked = settings.onlineSearchEnabled, onCheckedChange = { viewModel.setOnlineSearchEnabled(it) })
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Permanent Female Voice Identity (লকড কণ্ঠস্বর):", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+            Text("স্থায়ী নারী কণ্ঠের পরিচয়:", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 BengaliVoiceEngine.PERMANENT_FEMALE_IDENTITIES.forEach { opt ->
                     FilterChip(
@@ -1109,9 +1165,9 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Language (Default: বাংলাদেশি বাংলা):", style = MaterialTheme.typography.labelSmall)
+            Text("কথোপকথনের ভাষা (ডিফল্ট বাংলাদেশি বাংলা):", style = MaterialTheme.typography.labelSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("bn" to "বাংলা (BD)", "en" to "English", "hi" to "हिन्दी").forEach { (code, label) ->
+                listOf("bn" to "বাংলা (BD)", "en" to "ইংরেজি", "hi" to "হিন্দি").forEach { (code, label) ->
                     FilledTonalButton(
                         onClick = { viewModel.setLanguage(code) },
                         colors = if (settings.languageCode == code)
@@ -1122,12 +1178,12 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             }
 
             Spacer(Modifier.height(10.dp))
-            Text("Emotion Mode (${settings.emotionMode} — ট্যাপ করে শুনুন):", style = MaterialTheme.typography.labelMedium, color = CyberPurple)
+            Text("১৫টি আবেগ নির্বাচন (ট্যাপ করলে মায়া ওই আবেগে কথা বলবে):", style = MaterialTheme.typography.labelMedium, color = CyberPurple)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(
                     selected = settings.emotionMode == "AUTO",
                     onClick = { viewModel.setEmotionMode("AUTO") },
-                    label = { Text("AUTO (Context)", style = MaterialTheme.typography.labelSmall) }
+                    label = { Text("স্বয়ংক্রিয় (প্রসঙ্গ বুঝে)", style = MaterialTheme.typography.labelSmall) }
                 )
                 VoiceEmotion.entries.forEach { emo ->
                     FilterChip(
@@ -1136,34 +1192,34 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                             viewModel.setEmotionMode(emo.name)
                             viewModel.testEmotionVoice(emo)
                         },
-                        label = { Text("${emo.labelEn} (${emo.labelBn.substringBefore(" ")})", style = MaterialTheme.typography.labelSmall) }
+                        label = { Text(emo.labelBn, style = MaterialTheme.typography.labelSmall) }
                     )
                 }
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Emotion Intensity: ${String.format(Locale.US, "%.2fx", intensity)}", style = MaterialTheme.typography.labelSmall)
+            Text("আবেগের তীব্রতা: ${String.format(Locale.US, "%.2fx", intensity)}", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = intensity,
                 onValueChange = { intensity = it },
                 onValueChangeFinished = { viewModel.setEmotionIntensity(intensity) },
                 valueRange = 0.5f..1.5f
             )
-            Text("Voice Speed: ${String.format(Locale.US, "%.2fx", speed)}", style = MaterialTheme.typography.labelSmall)
+            Text("কথা বলার গতি: ${String.format(Locale.US, "%.2fx", speed)}", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = speed,
                 onValueChange = { speed = it },
                 onValueChangeFinished = { viewModel.setVoiceParams(speed, pitch) },
                 valueRange = 0.65f..1.65f
             )
-            Text("Voice Pitch (18yo Sweet Tone): ${String.format(Locale.US, "%.2f", pitch)}", style = MaterialTheme.typography.labelSmall)
+            Text("মিষ্টি নারী কণ্ঠের সুর (Pitch): ${String.format(Locale.US, "%.2f", pitch)}", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = pitch,
                 onValueChange = { pitch = it },
                 onValueChangeFinished = { viewModel.setVoiceParams(speed, pitch) },
                 valueRange = 0.80f..1.40f
             )
-            Text("Voice Volume: ${(volume * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+            Text("ভলিউম: ${(volume * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
             Slider(
                 value = volume,
                 onValueChange = { volume = it },
@@ -1173,12 +1229,12 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
 
             if (availableVoices.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Text("Offline Backup Android TTS Female Voice:", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+                Text("অফলাইন ব্যাকআপ নারী কণ্ঠ (Android TTS):", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(
                         selected = settings.selectedTtsVoiceName.isBlank(),
                         onClick = { viewModel.setSelectedTtsVoiceName("") },
-                        label = { Text("Auto Best Female (bn-BD)", style = MaterialTheme.typography.labelSmall) }
+                        label = { Text("সেরা স্বয়ংক্রিয় নারী কণ্ঠ", style = MaterialTheme.typography.labelSmall) }
                     )
                     availableVoices.take(8).forEach { v ->
                         FilterChip(
@@ -1195,7 +1251,10 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Foreground Voice Service", style = MaterialTheme.typography.bodySmall)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("২৪ ঘণ্টা ব্যাকগ্রাউন্ড সঙ্গী সার্ভিস", style = MaterialTheme.typography.bodySmall)
+                    Text("অন্য অ্যাপের মধ্যেও মায়া সক্রিয় থাকবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 Switch(
                     checked = voiceServiceActive,
                     onCheckedChange = { enable ->
@@ -1213,6 +1272,21 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 )
             }
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("ওয়েক-ওয়ার্ড শোনা (\"মায়া\" / \"বেবি\")", style = MaterialTheme.typography.bodySmall)
+                    Text("অফলাইন ও অনলাইনে সম্মতি সাপেক্ষে কাজ করে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(
+                    checked = settings.wakeWordEnabled,
+                    onCheckedChange = { viewModel.setWakeWordEnabled(it) }
+                )
+            }
+
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
@@ -1223,7 +1297,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Test Selected Emotion")
+                    Text("নির্বাচিত আবেগ শুনুন")
                 }
                 OutlinedButton(
                     onClick = {
@@ -1231,33 +1305,33 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                             context.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         } catch (_: Exception) {
                             try {
-                                context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                             } catch (_: Exception) {
                             }
                         }
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("TTS Settings")
+                    Text("TTS সেটিংস")
                 }
             }
         }
 
-        // Custom Voice Commands
+        // কাস্টম ভয়েস কমান্ড
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("Custom Voice Commands", "Train phrase triggers for quick AI prompts")
+            SectionHeader("কাস্টম ভয়েস কমান্ড", "মায়াকে নির্দিষ্ট কথার শর্টকাট শেখাও")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = phraseInput,
                 onValueChange = { phraseInput = it },
-                label = { Text("Voice Trigger Phrase (e.g., সকালের রুটিন)") },
+                label = { Text("ভয়েস বাক্য (যেমন: সকালের রুটিন)") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(6.dp))
             OutlinedTextField(
                 value = payloadInput,
                 onValueChange = { payloadInput = it },
-                label = { Text("AI Prompt to Execute") },
+                label = { Text("মায়া কী করবে বা বলবে") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -1268,7 +1342,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                     payloadInput = ""
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Save Custom Voice Command") }
+            ) { Text("কমান্ড সেভ করুন") }
 
             Spacer(Modifier.height(8.dp))
             macros.forEach { cmd ->
@@ -1282,7 +1356,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                         Text(cmd.actionPayload, style = MaterialTheme.typography.bodySmall)
                     }
                     OutlinedButton(onClick = { viewModel.deleteCustomVoiceCommand(cmd.id) }) {
-                        Text("Delete")
+                        Text("মুছুন")
                     }
                 }
             }
@@ -1329,15 +1403,15 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         SectionHeader(
-            title = "Screen Understanding",
-            subtitle = "অফিসিয়াল Android স্ক্রিন-ক্যাপচার অনুমতিসহ ধাপে ধাপে বাংলা নির্দেশনা",
-            badge = if (screenSharing) "SHARING ACTIVE" else "STOPPED",
+            title = "স্ক্রিন বোঝা ও সহায়তা",
+            subtitle = "অফিসিয়াল Android স্ক্রিন-ক্যাপচার অনুমতির মাধ্যমে ধাপে ধাপে বাংলা নির্দেশনা",
+            badge = if (screenSharing) "শেয়ারিং চালু" else "বন্ধ আছে",
             badgeColor = if (screenSharing) NeonGreen else CyberAmber
         )
 
         CyberGlassCard(accentColor = if (screenSharing) NeonGreen else NeonCyan) {
             Text(
-                text = "নিরাপত্তা নীতি: জিত কখনো গোপনে আপনার স্ক্রিন রেকর্ড করে না। আপনি অনুমতি দিলে এবং প্রশ্নে সম্মতি দিলেই কেবল বর্তমান স্ক্রিন বিশ্লেষণ করা হয়।",
+                text = "নিরাপত্তা নীতি: মায়া কখনো গোপনে তোমার স্ক্রিন রেকর্ড করে না। তুমি অনুমতি দিলে এবং সম্মতি দিলেই কেবল বর্তমান স্ক্রিন বিশ্লেষণ করা হয়।",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1355,9 +1429,9 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = CyberObsidian),
                     modifier = Modifier.weight(1f).height(48.dp)
                 ) {
-                    Icon(Icons.Default.ScreenShare, contentDescription = "Start Screen Sharing")
+                    Icon(Icons.Default.ScreenShare, contentDescription = "স্ক্রিন শেয়ার শুরু")
                     Spacer(Modifier.width(6.dp))
-                    Text("Share Screen")
+                    Text("স্ক্রিন শেয়ার করুন")
                 }
 
                 Button(
@@ -1366,9 +1440,9 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                     modifier = Modifier.weight(1f).height(48.dp)
                 ) {
-                    Icon(Icons.Default.StopScreenShare, contentDescription = "Stop Screen Sharing")
+                    Icon(Icons.Default.StopScreenShare, contentDescription = "স্ক্রিন শেয়ার বন্ধ")
                     Spacer(Modifier.width(6.dp))
-                    Text("Stop Sharing")
+                    Text("বন্ধ করুন")
                 }
             }
 
@@ -1383,7 +1457,7 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
                         onCheckedChange = { viewModel.setScreenUploadConsent(it) }
                     )
                     Text(
-                        "আমার প্রশ্নের উত্তর দিতে এই স্ক্রিনের কনটেন্ট AI-তে বিশ্লেষণের জন্য পাঠাতে সম্মতি দিচ্ছি",
+                        "আমার প্রশ্নের উত্তর দিতে এই স্ক্রিনের ছবি মায়াকে বিশ্লেষণের জন্য পাঠাতে সম্মতি দিচ্ছি",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
@@ -1391,17 +1465,17 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
                 OutlinedButton(
                     onClick = { viewModel.refreshScreenPreviewSnapshot() },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Capture Current Frame Preview") }
+                ) { Text("বর্তমান স্ক্রিনের প্রিভিউ দেখুন") }
             }
         }
 
         previewBitmap?.let { bmp ->
             CyberGlassCard(accentColor = CyberPurple) {
-                SectionHeader("Captured Screen Frame")
+                SectionHeader("ক্যাপচার করা স্ক্রিন")
                 Spacer(Modifier.height(6.dp))
                 Image(
                     bitmap = bmp.asImageBitmap(),
-                    contentDescription = "Shared Android Screen Preview",
+                    contentDescription = "শেয়ার করা স্ক্রিন প্রিভিউ",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1412,7 +1486,7 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
         }
 
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("Ask About Your Screen")
+            SectionHeader("স্ক্রিন সম্পর্কে মায়াকে জিজ্ঞাসা করুন")
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
@@ -1427,7 +1501,7 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
             OutlinedTextField(
                 value = question,
                 onValueChange = { question = it },
-                label = { Text("স্ক্রিন সম্পর্কে আপনার প্রশ্ন লিখুন...") },
+                label = { Text("স্ক্রিন সম্পর্কে প্রশ্ন লিখো...") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -1437,13 +1511,13 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
                     enabled = screenSharing && screenConsent && analysisState !is ActionUiState.Loading,
                     modifier = Modifier.weight(1f).height(48.dp)
                 ) {
-                    Text("Analyze Screen in Bengali")
+                    Text("বাংলায় বিশ্লেষণ করুন")
                 }
                 if (isSpeaking) {
                     OutlinedButton(
                         onClick = { viewModel.stopAiSpeakingImmediately() },
                         modifier = Modifier.height(48.dp)
-                    ) { Text("Stop Voice") }
+                    ) { Text("কণ্ঠ থামান") }
                 }
             }
 
@@ -1470,16 +1544,16 @@ fun ScreenConsentDialog(
         title = { Text("স্ক্রিন শেয়ারিং অনুমতি ও সম্মতি") },
         text = {
             Text(
-                "আপনি Android-এর অফিসিয়াল স্ক্রিন-ক্যাপচার সিস্টেমের মাধ্যমে স্ক্রিন শেয়ার করতে যাচ্ছেন।\n\n" +
+                "তুমি Android-এর অফিসিয়াল স্ক্রিন-ক্যাপচার সিস্টেমের মাধ্যমে স্ক্রিন শেয়ার করতে যাচ্ছ।\n\n" +
                     "• গোপনে কোনো স্ক্রিন ক্যাপচার বা আপলোড করা হবে না।\n" +
-                    "• আপনি চাইলে যেকোনো মুহূর্তে Stop Sharing চাপলেই স্ক্রিন শেয়ারিং বন্ধ হয়ে যাবে।"
+                    "• যেকোনো মুহূর্তে বন্ধ করুন চাপলেই স্ক্রিন শেয়ারিং বন্ধ হয়ে যাবে।"
             )
         },
         confirmButton = {
-            Button(onClick = onProceed) { Text("Continue to Android Permission") }
+            Button(onClick = onProceed) { Text("অনুমতির স্ক্রিনে যান") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("বাতিল") }
         }
     )
 }

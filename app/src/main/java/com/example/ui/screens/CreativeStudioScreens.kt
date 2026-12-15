@@ -70,6 +70,7 @@ import com.example.ui.theme.NeonGreen
 import com.example.viewmodel.ActionUiState
 import com.example.viewmodel.JeetMainViewModel
 import java.io.File
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -88,8 +89,16 @@ fun ImageStudioScreen(
     var variationCount by remember { mutableStateOf(1) }
 
     val styles = listOf(
-        "Photorealistic", "Cinematic", "Anime", "Cyberpunk", "Professional",
-        "Gaming", "Educational", "Business", "Social media", "YouTube thumbnail"
+        "Photorealistic" to "ফটোরিয়ালিস্টিক",
+        "Cinematic" to "সিনেমাটিক",
+        "Anime" to "অ্যানিমে",
+        "Cyberpunk" to "সাইবারপাঙ্ক",
+        "Professional" to "প্রফেশনাল",
+        "Gaming" to "গেমিং",
+        "Educational" to "শিক্ষামূলক",
+        "Business" to "ব্যবসা",
+        "Social media" to "সোশ্যাল মিডিয়া",
+        "YouTube thumbnail" to "ইউটিউব থাম্বনেইল"
     )
     val ratios = listOf("16:9", "9:16", "1:1", "4:3", "3:4")
 
@@ -100,13 +109,13 @@ fun ImageStudioScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("AI Image Generation Studio", "Powered by Gemini Nano Banana 2.1", badge = "LIVE AI")
+        SectionHeader("এআই ছবি তৈরি স্টুডিও", "মায়ার ন্যানো ব্যানানা ২.১ ছবি জেনারেশন ইঞ্জিন", badge = "লাইভ AI")
 
         CyberGlassCard(accentColor = NeonCyan) {
             OutlinedTextField(
                 value = prompt,
                 onValueChange = { prompt = it },
-                label = { Text("Describe your image (বাংলা বা ইংরেজি)...") },
+                label = { Text("কেমন ছবি তৈরি করতে চাও? (বাংলা বা ইংরেজিতে লেখো)...") },
                 minLines = 2,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -115,18 +124,18 @@ fun ImageStudioScreen(
             Spacer(Modifier.height(8.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
-                    "Futuristic YouTube tech thumbnail with neon cyan glow",
-                    "Cyberpunk anime gaming poster",
-                    "Professional studio portrait background"
-                ).forEach { preset ->
-                    FilledTonalButton(onClick = { prompt = preset }) {
-                        Text(preset.take(26) + "...", style = MaterialTheme.typography.labelSmall)
+                    "নিওন নীল আলোর ফিউচারিস্টিক ইউটিউব টেক থাম্বনেইল" to "ইউটিউব টেক থাম্বনেইল",
+                    "সাইবারপাঙ্ক অ্যানিমে গেমিং পোস্টার" to "গেমিং পোস্টার",
+                    "আধুনিক প্রফেশনাল স্টুডিও পোর্ট্রেট ব্যাকগ্রাউন্ড" to "স্টুডিও পোর্ট্রেট"
+                ).forEach { (presetPrompt, label) ->
+                    FilledTonalButton(onClick = { prompt = presetPrompt }) {
+                        Text(label, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
 
             Spacer(Modifier.height(10.dp))
-            Text("Aspect Ratio:", style = MaterialTheme.typography.labelMedium)
+            Text("ছবির অনুপাত (Aspect Ratio):", style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ratios.forEach { r ->
                     FilterChip(
@@ -138,22 +147,22 @@ fun ImageStudioScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text("Style:", style = MaterialTheme.typography.labelMedium)
+            Text("ছবির ধরন (স্টাইল):", style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                styles.forEach { st ->
+                styles.forEach { (key, label) ->
                     FilterChip(
-                        selected = selectedStyle == st,
-                        onClick = { selectedStyle = st },
-                        label = { Text(st, style = MaterialTheme.typography.labelSmall) }
+                        selected = selectedStyle == key,
+                        onClick = { selectedStyle = key },
+                        label = { Text(label, style = MaterialTheme.typography.labelSmall) }
                     )
                 }
             }
 
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Variations:", style = MaterialTheme.typography.labelMedium)
-                FilterChip(selected = variationCount == 1, onClick = { variationCount = 1 }, label = { Text("1x") })
-                FilterChip(selected = variationCount == 2, onClick = { variationCount = 2 }, label = { Text("2x") })
+                Text("ছবির সংখ্যা:", style = MaterialTheme.typography.labelMedium)
+                FilterChip(selected = variationCount == 1, onClick = { variationCount = 1 }, label = { Text("১টি") })
+                FilterChip(selected = variationCount == 2, onClick = { variationCount = 2 }, label = { Text("২টি") })
             }
 
             Spacer(Modifier.height(10.dp))
@@ -168,7 +177,7 @@ fun ImageStudioScreen(
             ) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Generate Original Image")
+                Text("নতুন এআই ছবি তৈরি করুন")
             }
         }
 
@@ -181,13 +190,13 @@ fun ImageStudioScreen(
                     ) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(10.dp))
-                        Text("Synthesizing image with Nano Banana 2.1 (30–60s)...", style = MaterialTheme.typography.bodySmall)
+                        Text("মায়া ছবি তৈরি করছে... ৩০-৬০ সেকেন্ড লাগতে পারে বেবি।", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             is ActionUiState.Error -> {
                 CyberGlassCard(accentColor = MaterialTheme.colorScheme.error) {
-                    Text("Image Generation Error", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                    Text("ছবি তৈরিতে সমস্যা", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.height(4.dp))
                     Text(state.message, style = MaterialTheme.typography.bodySmall)
                 }
@@ -195,11 +204,11 @@ fun ImageStudioScreen(
             is ActionUiState.Success -> {
                 variations.forEachIndexed { idx, bmp ->
                     CyberGlassCard(accentColor = NeonGreen) {
-                        Text("Variation ${idx + 1} (${bmp.width}x${bmp.height})", style = MaterialTheme.typography.labelMedium, color = NeonGreen)
+                        Text("ছবি ${idx + 1} (${bmp.width}x${bmp.height})", style = MaterialTheme.typography.labelMedium, color = NeonGreen)
                         Spacer(Modifier.height(8.dp))
                         Image(
                             bitmap = bmp.asImageBitmap(),
-                            contentDescription = "AI Generated Image ${idx + 1}",
+                            contentDescription = "এআই তৈরি ছবি ${idx + 1}",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -211,24 +220,24 @@ fun ImageStudioScreen(
                                 viewModel.selectEditorBitmap(bmp)
                                 onOpenInEditor()
                             }) {
-                                Icon(Icons.Default.Edit, contentDescription = "Open in Editor")
+                                Icon(Icons.Default.Edit, contentDescription = "এডিটরে খুলুন")
                                 Spacer(Modifier.width(4.dp))
-                                Text("Edit / Add Text")
+                                Text("এডিট / লেখা যোগ করুন")
                             }
                             lastFile?.let { file ->
                                 FilledTonalButton(onClick = {
                                     viewModel.shareFileToTarget(file, "image/png", null, prompt)
                                 }) {
-                                    Icon(Icons.Default.Share, contentDescription = "Share")
+                                    Icon(Icons.Default.Share, contentDescription = "শেয়ার")
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Sharesheet")
+                                    Text("শেয়ার করুন")
                                 }
                                 FilledTonalButton(onClick = {
                                     viewModel.shareFileToTarget(file, "image/png", "com.whatsapp", prompt)
-                                }) { Text("WhatsApp") }
+                                }) { Text("হোয়াটসঅ্যাপ") }
                                 FilledTonalButton(onClick = {
                                     viewModel.shareFileToTarget(file, "image/png", "org.telegram.messenger", prompt)
-                                }) { Text("Telegram") }
+                                }) { Text("টেলিগ্রাম") }
                             }
                         }
                     }
@@ -237,9 +246,9 @@ fun ImageStudioScreen(
             else -> {}
         }
 
-        SectionHeader("Saved Asset History (${history.size})")
+        SectionHeader("সংরক্ষিত ছবির ইতিহাস (${history.size})")
         if (history.isEmpty()) {
-            EmptyCyberState("No saved AI assets yet", "Generated images & thumbnails are saved safely to app storage.")
+            EmptyCyberState("এখনো কোনো ছবি সেভ করা নেই", "তৈরি করা ছবি ও থাম্বনেইল এখানে নিরাপদে সংরক্ষিত থাকবে।")
         } else {
             history.take(8).forEach { asset ->
                 CyberGlassCard(accentColor = CyberPurple) {
@@ -266,7 +275,7 @@ fun ImageStudioScreen(
 @Composable
 private fun IconButtonShareHelper(file: File, caption: String, viewModel: JeetMainViewModel) {
     FilledTonalButton(onClick = { viewModel.shareFileToTarget(file, "image/png", null, caption) }) {
-        Icon(Icons.Default.Share, contentDescription = "Share Asset")
+        Icon(Icons.Default.Share, contentDescription = "ছবি শেয়ার করুন")
     }
 }
 
@@ -303,7 +312,7 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("AI Image Editor & Thumbnail Studio", "Non-destructive local filters + Nano Banana AI edits")
+        SectionHeader("ছবি ও থাম্বনেইল এডিটর", "রঙ ফিল্টার, ইউটিউব লেখা এবং স্মার্ট এআই এডিটিং")
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
@@ -312,7 +321,7 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
             ) {
                 Icon(Icons.Default.PhotoLibrary, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Photo Picker")
+                Text("গ্যালারি থেকে ছবি")
             }
             OutlinedButton(
                 onClick = { cameraPreviewLauncher.launch(null) },
@@ -320,30 +329,30 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
             ) {
                 Icon(Icons.Default.CameraAlt, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Camera")
+                Text("ক্যামেরা")
             }
         }
 
         if (editorBitmap == null) {
-            EmptyCyberState("Select or generate an image", "Pick a photo from Gallery, take a photo, or generate one in Image Studio.")
+            EmptyCyberState("কোনো ছবি নির্বাচন করা হয়নি", "গ্যালারি বা ক্যামেরা থেকে ছবি নিন অথবা এআই স্টুডিও থেকে ছবি তৈরি করুন।")
         } else {
             CyberGlassCard(accentColor = NeonCyan) {
                 Image(
                     bitmap = editorBitmap!!.asImageBitmap(),
-                    contentDescription = "Editor Canvas Preview",
+                    contentDescription = "এডিটর প্রিভিউ",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f)
                 )
             }
 
-            // AI Image-to-Image Edit
+            // এআই স্মার্ট এডিট
             CyberGlassCard(accentColor = CyberPurple) {
-                SectionHeader("AI Smart Edit (Background / Object / Enhance)")
+                SectionHeader("এআই স্মার্ট এডিট (ব্যাকগ্রাউন্ড বা পরিবর্তন)")
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = aiInstruction,
                     onValueChange = { aiInstruction = it },
-                    label = { Text("e.g., Remove background and replace with cyberpunk neon studio") },
+                    label = { Text("যেমন: ব্যাকগ্রাউন্ড সরিয়ে নিওন স্টুডিও দাও") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
@@ -355,9 +364,9 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
                     if (aiEditState is ActionUiState.Loading) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
                         Spacer(Modifier.width(8.dp))
-                        Text("Editing with Gemini...")
+                        Text("মায়া ছবি এডিট করছে...")
                     } else {
-                        Text("Apply AI Image Edit")
+                        Text("এআই দিয়ে এডিট করুন")
                     }
                 }
                 if (aiEditState is ActionUiState.Error) {
@@ -365,24 +374,29 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
                 }
             }
 
-            // Local Color, Crop & YouTube Typography Overlay
+            // রঙ ও থাম্বনেইল কম্পোজিটর
             CyberGlassCard(accentColor = NeonGreen) {
-                SectionHeader("YouTube Thumbnail & Color Compositor")
-                Text("Brightness: ${brightness.toInt()}", style = MaterialTheme.typography.labelSmall)
+                SectionHeader("থাম্বনেইল লেখা ও রঙ সমন্বয়")
+                Text("উজ্জ্বলতা: ${brightness.toInt()}", style = MaterialTheme.typography.labelSmall)
                 Slider(value = brightness, onValueChange = { brightness = it }, valueRange = -60f..60f)
 
-                Text("Contrast: ${String.format("%.2f", contrast)}", style = MaterialTheme.typography.labelSmall)
+                Text("কনট্রাস্ট: ${String.format(Locale.US, "%.2f", contrast)}", style = MaterialTheme.typography.labelSmall)
                 Slider(value = contrast, onValueChange = { contrast = it }, valueRange = 0.6f..1.6f)
 
-                Text("Saturation: ${String.format("%.2f", saturation)}", style = MaterialTheme.typography.labelSmall)
+                Text("স্যাচুরেশন: ${String.format(Locale.US, "%.2f", saturation)}", style = MaterialTheme.typography.labelSmall)
                 Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0.0f..2.0f)
 
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("16:9 (1280x720)", "1:1", "9:16", "Original").forEach { aspect ->
+                    listOf(
+                        "16:9 (1280x720)" to "১৬:৯ (থাম্বনেইল)",
+                        "1:1" to "১:১ (বর্গ)",
+                        "9:16" to "৯:১৬ (শর্টস)",
+                        "Original" to "মূল মাপ"
+                    ).forEach { (aspectKey, label) ->
                         FilterChip(
-                            selected = targetAspect == aspect,
-                            onClick = { targetAspect = aspect },
-                            label = { Text(aspect, style = MaterialTheme.typography.labelSmall) }
+                            selected = targetAspect == aspectKey,
+                            onClick = { targetAspect = aspectKey },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) }
                         )
                     }
                 }
@@ -390,14 +404,14 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
                 OutlinedTextField(
                     value = headline,
                     onValueChange = { headline = it },
-                    label = { Text("Thumbnail Headline (বাংলা / EN)") },
+                    label = { Text("থাম্বনেইলের বড় শিরোনাম (বাংলা / ইংরেজি)") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = subtext,
                     onValueChange = { subtext = it },
-                    label = { Text("Subtitle Badge") },
+                    label = { Text("ছোট ব্যাজ বা সাব-টাইটেল") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(10.dp))
@@ -419,7 +433,7 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
                 ) {
                     Icon(Icons.Default.Save, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Save New Edited Version / Thumbnail")
+                    Text("নতুন এডিটেড ছবি / থাম্বনেইল সেভ করুন")
                 }
             }
         }
@@ -433,7 +447,7 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
     val scriptState by viewModel.videoNarrationScript.collectAsStateWithLifecycle()
 
     var topic by remember { mutableStateOf("") }
-    var format by remember { mutableStateOf("YouTube Shorts (9:16)") }
+    var format by remember { mutableStateOf("ইউটিউব শর্টস (৯:১৬)") }
 
     val videoPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -448,16 +462,19 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("AI Video Studio", "Video inspection, Bengali script & voiceover studio")
+        SectionHeader("এআই ভিডিও স্টুডিও", "ভিডিও তথ্য যাচাই, বাংলা স্ক্রিপ্ট ও ভয়েসওভার স্টুডিও")
 
         CyberGlassCard(accentColor = CyberAmber) {
-            StatusPill(text = "EXTERNAL VIDEO GEN PROVIDER REQUIRED", color = CyberAmber)
+            StatusPill(text = "বাহ্যিক ভিডিও জেনারেশন প্রোভাইডার তথ্য", color = CyberAmber)
             Spacer(Modifier.height(6.dp))
-            Text(viewModel.videoProvider.setupInstructions, style = MaterialTheme.typography.bodySmall)
+            Text(
+                "স্বয়ংক্রিয় এআই ভিডিও রেন্ডার করতে চাইলে একটি আলাদা ভিডিও এপিআই কনফিগার করতে হবে; তবে বাংলা স্ক্রিপ্ট, শট প্ল্যান ও মায়ার কণ্ঠে ভয়েসওভার এখনই সম্পূর্ণ সক্রিয় আছে।",
+                style = MaterialTheme.typography.bodySmall
+            )
         }
 
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("Local Video Inspector (Shorts / Reels / 16:9)")
+            SectionHeader("লোকাল ভিডিও যাচাই (শর্টস / রিলস / ১৬:৯)")
             Spacer(Modifier.height(6.dp))
             Button(
                 onClick = { videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
@@ -465,20 +482,20 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
             ) {
                 Icon(Icons.Default.VideoFile, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
-                Text("Select Video via Android Photo Picker")
+                Text("গ্যালারি থেকে ভিডিও বাছুন")
             }
             videoInspection?.let { info ->
                 Spacer(Modifier.height(8.dp))
-                Text("Resolution: ${info.width}x${info.height} • Duration: ${info.durationSeconds}s", style = MaterialTheme.typography.bodyMedium)
-                Text("Detected Format: ${info.orientationLabel}", style = MaterialTheme.typography.labelSmall, color = NeonGreen)
+                Text("রেজল্যুশন: ${info.width}x${info.height} • দৈর্ঘ্য: ${info.durationSeconds} সেকেন্ড", style = MaterialTheme.typography.bodyMedium)
+                Text("ধরন: ${info.orientationLabel}", style = MaterialTheme.typography.labelSmall, color = NeonGreen)
             }
         }
 
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("AI Video Script & Bengali Narration")
+            SectionHeader("এআই ভিডিও স্ক্রিপ্ট ও বাংলা ভয়েসওভার")
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("YouTube Shorts (9:16)", "YouTube Landscape (16:9)", "Instagram Reels", "TikTok Vertical").forEach { fmt ->
+                listOf("ইউটিউব শর্টস (৯:১৬)", "ইউটিউব ভিডিও (১৬:৯)", "ইনস্টাগ্রাম রিলস", "টিকটক ভার্টিক্যাল").forEach { fmt ->
                     FilterChip(selected = format == fmt, onClick = { format = fmt }, label = { Text(fmt, style = MaterialTheme.typography.labelSmall) })
                 }
             }
@@ -486,7 +503,7 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
             OutlinedTextField(
                 value = topic,
                 onValueChange = { topic = it },
-                label = { Text("Video Topic or Product Promo...") },
+                label = { Text("ভিডিওর বিষয় বা পণ্যের নাম লিখো...") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -494,7 +511,7 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
                 onClick = { viewModel.generateVideoNarrationScript(topic, format) },
                 enabled = scriptState !is ActionUiState.Loading && topic.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Generate Script & Voiceover") }
+            ) { Text("স্ক্রিপ্ট ও ভয়েসওভার তৈরি করুন") }
 
             when (val s = scriptState) {
                 is ActionUiState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(8.dp))
@@ -504,9 +521,9 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
                     Text(s.data, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(8.dp))
                     FilledTonalButton(onClick = { viewModel.voiceEngine.speak(s.data) }) {
-                        Icon(Icons.Default.VolumeUp, contentDescription = "Narrate Script")
+                        Icon(Icons.Default.VolumeUp, contentDescription = "ভয়েসওভার শুনুন")
                         Spacer(Modifier.width(6.dp))
-                        Text("Preview Bengali Narration")
+                        Text("মায়ার কণ্ঠে শুনুন")
                     }
                 }
                 else -> {}
@@ -534,16 +551,16 @@ fun YouTubeStudioScreen(
     if (confirmThumbUpload) {
         AlertDialog(
             onDismissRequest = { confirmThumbUpload = false },
-            title = { Text("Confirm YouTube Thumbnail Update") },
-            text = { Text("Upload ${lastImageFile?.name} to YouTube video ID '$targetVideoId' via official thumbnails.set?") },
+            title = { Text("থাম্বনেইল আপলোড নিশ্চিত করুন") },
+            text = { Text("${lastImageFile?.name} ছবিটি কি ইউটিউব ভিডিও আইডি '$targetVideoId'-তে আপলোড করতে চাও?") },
             confirmButton = {
                 Button(onClick = {
                     confirmThumbUpload = false
                     viewModel.publishThumbnailToYouTube(oauthTokenInput, targetVideoId)
-                }) { Text("Confirm Upload") }
+                }) { Text("আপলোড করুন") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmThumbUpload = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmThumbUpload = false }) { Text("বাতিল") }
             }
         )
     }
@@ -555,14 +572,13 @@ fun YouTubeStudioScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("YouTube Creator Studio", "Official YouTube Data API v3 + AI Growth Suite")
+        SectionHeader("ইউটিউব ক্রিয়েটর স্টুডিও", "অফিসিয়াল YouTube Data API v3 এবং এআই গ্রোথ প্যাকেজ")
 
-        // Channel OAuth Connection
         CyberGlassCard(accentColor = Color(0xFFFF4D6D)) {
-            SectionHeader("YouTube OAuth 2.0 Channel Link", badge = "YOUTUBE DATA API v3", badgeColor = Color(0xFFFF4D6D))
+            SectionHeader("ইউটিউব চ্যানেল সংযোগ (OAuth 2.0)", badge = "ইউটিউব API", badgeColor = Color(0xFFFF4D6D))
             Spacer(Modifier.height(6.dp))
             Text(
-                "Authorize your YouTube channel using an OAuth 2.0 Bearer access token (scopes: youtube.readonly, youtube.upload) to fetch real channel stats, video list, and upload thumbnails via thumbnails.set.",
+                "তোমার ইউটিউব চ্যানেলের লাইভ সাবস্ক্রাইবার, ভিডিও তালিকা এবং থাম্বনেইল আপলোডের জন্য OAuth 2.0 Bearer Access Token দাও।",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -570,7 +586,7 @@ fun YouTubeStudioScreen(
             OutlinedTextField(
                 value = oauthTokenInput,
                 onValueChange = { oauthTokenInput = it },
-                label = { Text("OAuth 2.0 Access Token") },
+                label = { Text("OAuth 2.0 অ্যাক্সেস টোকেন") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -578,16 +594,16 @@ fun YouTubeStudioScreen(
             Button(
                 onClick = { viewModel.connectYouTubeWithToken(oauthTokenInput) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Fetch Real YouTube Channel & Videos") }
+            ) { Text("চ্যানেল ও ভিডিও তথ্য আনুন") }
 
             when (val ch = ytChannelState) {
                 is ActionUiState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(8.dp))
                 is ActionUiState.Error -> Text(ch.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 is ActionUiState.Success -> {
                     Spacer(Modifier.height(8.dp))
-                    Text("Channel: ${ch.data.title}", style = MaterialTheme.typography.titleMedium, color = NeonGreen)
+                    Text("চ্যানেল: ${ch.data.title}", style = MaterialTheme.typography.titleMedium, color = NeonGreen)
                     Text(
-                        "Subscribers: ${ch.data.subscriberCount} • Views: ${ch.data.viewCount} • Videos: ${ch.data.videoCount}",
+                        "সাবস্ক্রাইবার: ${ch.data.subscriberCount} • ভিউ: ${ch.data.viewCount} • ভিডিও: ${ch.data.videoCount}",
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -596,7 +612,7 @@ fun YouTubeStudioScreen(
 
             if (ytVideos.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
-                Text("Recent Channel Videos:", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+                Text("সাম্প্রতিক ভিডিওসমূহ:", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
                 ytVideos.take(5).forEach { v ->
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
@@ -604,7 +620,7 @@ fun YouTubeStudioScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(v.title, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        FilledTonalButton(onClick = { targetVideoId = v.videoId }) { Text("Select") }
+                        FilledTonalButton(onClick = { targetVideoId = v.videoId }) { Text("নির্বাচন") }
                     }
                 }
             }
@@ -614,7 +630,7 @@ fun YouTubeStudioScreen(
                 OutlinedTextField(
                     value = targetVideoId,
                     onValueChange = { targetVideoId = it },
-                    label = { Text("Target YouTube Video ID for thumbnails.set") },
+                    label = { Text("থাম্বনেইল সেট করার জন্য ভিডিও আইডি") },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(6.dp))
@@ -622,7 +638,7 @@ fun YouTubeStudioScreen(
                     onClick = { confirmThumbUpload = true },
                     enabled = oauthTokenInput.isNotBlank() && targetVideoId.isNotBlank(),
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Upload Latest Generated Thumbnail (thumbnails.set)") }
+                ) { Text("সর্বশেষ থাম্বনেইল আপলোড করুন") }
             }
 
             if (!ytActionStatus.isNullOrBlank()) {
@@ -631,14 +647,13 @@ fun YouTubeStudioScreen(
             }
         }
 
-        // AI Hook, Title, Description, Tags & Thumbnail Creator
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("AI Hook, Title, Description & Tag Suite", badge = "GEMINI JSON")
+            SectionHeader("এআই হুক, টাইটেল, বিবরণ ও ট্যাগ তৈরি", badge = "মায়া SEO")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = topicInput,
                 onValueChange = { topicInput = it },
-                label = { Text("Enter Video Topic (বাংলা / English)...") },
+                label = { Text("ভিডিওর বিষয় লিখো (বাংলা / ইংরেজি)...") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -647,7 +662,7 @@ fun YouTubeStudioScreen(
                 enabled = ytGenState !is ActionUiState.Loading && topicInput.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = CyberObsidian),
                 modifier = Modifier.fillMaxWidth().height(48.dp)
-            ) { Text("Generate Complete YouTube SEO Package") }
+            ) { Text("সম্পূর্ণ ইউটিউব SEO প্যাকেজ তৈরি করুন") }
 
             when (val res = ytGenState) {
                 is ActionUiState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(12.dp))
@@ -655,25 +670,25 @@ fun YouTubeStudioScreen(
                 is ActionUiState.Success -> {
                     val pkg = res.data
                     Spacer(Modifier.height(10.dp))
-                    Text("Opening Hooks:", style = MaterialTheme.typography.titleMedium, color = NeonGreen)
+                    Text("শুরুর আকর্ষণীয় হুক:", style = MaterialTheme.typography.titleMedium, color = NeonGreen)
                     pkg.hooks.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
 
                     Spacer(Modifier.height(8.dp))
-                    Text("SEO Titles:", style = MaterialTheme.typography.titleMedium, color = NeonCyan)
+                    Text("SEO টাইটেল:", style = MaterialTheme.typography.titleMedium, color = NeonCyan)
                     pkg.titles.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
 
                     Spacer(Modifier.height(8.dp))
-                    Text("Description:", style = MaterialTheme.typography.titleMedium, color = CyberPurple)
+                    Text("ভিডিও বিবরণ:", style = MaterialTheme.typography.titleMedium, color = CyberPurple)
                     Text(pkg.description, style = MaterialTheme.typography.bodySmall)
 
                     Spacer(Modifier.height(8.dp))
-                    Text("Tags: ${pkg.tags.joinToString(", ")}", style = MaterialTheme.typography.labelSmall)
+                    Text("ট্যাগ: ${pkg.tags.joinToString(", ")}", style = MaterialTheme.typography.labelSmall)
 
                     Spacer(Modifier.height(10.dp))
                     Button(
                         onClick = { onGenerateThumbnailFromPrompt(pkg.thumbnailPrompt) },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Generate 16:9 Thumbnail in Image Studio") }
+                    ) { Text("ছবি স্টুডিওতে ১৬:৯ থাম্বনেইল বানান") }
                 }
                 else -> {}
             }

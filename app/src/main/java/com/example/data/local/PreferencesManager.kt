@@ -13,25 +13,28 @@ private val Context.dataStore by preferencesDataStore(name = "jeet_ai_ultra_pref
 
 data class LocalAppSettings(
     val darkTheme: Boolean = true,
-    val languageCode: String = "bn", // Always defaults to Bengali (Bangladesh)
-    val permanentVoiceIdentity: String = "Aoede", // Locked youthful 18yo sweet female identity
-    val emotionIntensity: Float = 1.0f, // 0.5f (subtle) to 1.5f (deep expressive)
+    val languageCode: String = "bn", // Default: বাংলা (বাংলাদেশ)
+    val permanentVoiceIdentity: String = "Aoede", // Locked sweet adult female voice
+    val emotionIntensity: Float = 1.0f, // 0.5f to 1.5f
     val useCloudEmotionalTts: Boolean = true,
     val autoGreetOnLaunch: Boolean = true,
     val voiceSpeed: Float = 1.0f,
-    val voicePitch: Float = 1.10f, // Youthful, sweet female tone baseline
+    val voicePitch: Float = 1.08f,
     val voiceVolume: Float = 1.0f,
     val voiceMuted: Boolean = false,
     val selectedTtsVoiceName: String = "",
-    val emotionMode: String = "AUTO", // AUTO or one of VoiceEmotion enum names
+    val emotionMode: String = "AUTO",
     val onlineSearchEnabled: Boolean = true,
     val continuousVoice: Boolean = false,
     val autoSpeakReplies: Boolean = true,
     val backgroundVoiceService: Boolean = false,
+    val wakeWordEnabled: Boolean = false,
+    val callAnnouncementEnabled: Boolean = true,
+    val callAnnouncementMuted: Boolean = false,
     val quietHoursEnabled: Boolean = false,
     val privacyMode: Boolean = false,
     val autoReadNotifications: Boolean = false,
-    val adaptivePerformanceMode: String = "balanced", // balanced, ultra, battery_saver
+    val adaptivePerformanceMode: String = "balanced",
     val youtubeChannelName: String = "",
     val youtubeAccessTokenPresent: Boolean = false
 )
@@ -54,6 +57,9 @@ class PreferencesManager(private val context: Context) {
         val CONTINUOUS_VOICE = booleanPreferencesKey("continuous_voice")
         val AUTO_SPEAK = booleanPreferencesKey("auto_speak")
         val BG_VOICE_SERVICE = booleanPreferencesKey("bg_voice_service")
+        val WAKE_WORD_ENABLED = booleanPreferencesKey("wake_word_enabled")
+        val CALL_ANNOUNCE_ENABLED = booleanPreferencesKey("call_announce_enabled")
+        val CALL_ANNOUNCE_MUTED = booleanPreferencesKey("call_announce_muted")
         val QUIET_HOURS = booleanPreferencesKey("quiet_hours")
         val PRIVACY_MODE = booleanPreferencesKey("privacy_mode")
         val AUTO_READ_NOTIF = booleanPreferencesKey("auto_read_notif")
@@ -71,7 +77,7 @@ class PreferencesManager(private val context: Context) {
             useCloudEmotionalTts = prefs[Keys.USE_CLOUD_TTS] ?: true,
             autoGreetOnLaunch = prefs[Keys.AUTO_GREET_ON_LAUNCH] ?: true,
             voiceSpeed = prefs[Keys.VOICE_SPEED] ?: 1.0f,
-            voicePitch = prefs[Keys.VOICE_PITCH] ?: 1.10f,
+            voicePitch = prefs[Keys.VOICE_PITCH] ?: 1.08f,
             voiceVolume = prefs[Keys.VOICE_VOLUME] ?: 1.0f,
             voiceMuted = prefs[Keys.VOICE_MUTED] ?: false,
             selectedTtsVoiceName = prefs[Keys.SELECTED_TTS_VOICE] ?: "",
@@ -80,6 +86,9 @@ class PreferencesManager(private val context: Context) {
             continuousVoice = prefs[Keys.CONTINUOUS_VOICE] ?: false,
             autoSpeakReplies = prefs[Keys.AUTO_SPEAK] ?: true,
             backgroundVoiceService = prefs[Keys.BG_VOICE_SERVICE] ?: false,
+            wakeWordEnabled = prefs[Keys.WAKE_WORD_ENABLED] ?: false,
+            callAnnouncementEnabled = prefs[Keys.CALL_ANNOUNCE_ENABLED] ?: true,
+            callAnnouncementMuted = prefs[Keys.CALL_ANNOUNCE_MUTED] ?: false,
             quietHoursEnabled = prefs[Keys.QUIET_HOURS] ?: false,
             privacyMode = prefs[Keys.PRIVACY_MODE] ?: false,
             autoReadNotifications = prefs[Keys.AUTO_READ_NOTIF] ?: false,
@@ -150,6 +159,18 @@ class PreferencesManager(private val context: Context) {
 
     suspend fun setBackgroundVoice(enabled: Boolean) {
         context.dataStore.edit { it[Keys.BG_VOICE_SERVICE] = enabled }
+    }
+
+    suspend fun setWakeWordEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.WAKE_WORD_ENABLED] = enabled }
+    }
+
+    suspend fun setCallAnnouncementEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.CALL_ANNOUNCE_ENABLED] = enabled }
+    }
+
+    suspend fun setCallAnnouncementMuted(muted: Boolean) {
+        context.dataStore.edit { it[Keys.CALL_ANNOUNCE_MUTED] = muted }
     }
 
     suspend fun setQuietHours(enabled: Boolean) {

@@ -1,6 +1,6 @@
 {
-  "name": "Jeet AI Ultra",
-  "description": "Futuristic Bengali female personal AI companion with voice, phone automation, creative image/video/thumbnail studio, YouTube management, cybersecurity, personal life & finance hubs.",
+  "name": "মায়া AI",
+  "description": "Bangladeshi Bengali personal female AI companion (Maya) with permanent expressive female voice, 24h companion & floating overlay, offline task router, phone automation, creative studio, YouTube management, cybersecurity, planner & finance.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

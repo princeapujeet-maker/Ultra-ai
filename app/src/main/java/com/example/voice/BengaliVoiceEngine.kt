@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioTrack
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -131,6 +134,36 @@ enum class VoiceEmotion(
         stylePrompt = "tender, sweet, adoring, gentle and affectionate youthful Bangladeshi young woman",
         inlineCue = "[warmly]"
     ),
+    JEALOUSY(
+        labelEn = "Jealousy",
+        labelBn = "মিষ্টি অভিমান ও ঈর্ষা",
+        pitchMultiplier = 1.07f,
+        rateMultiplier = 1.04f,
+        volumeMultiplier = 0.96f,
+        clausePauseMs = 155L,
+        stylePrompt = "cute, playfully jealous, possessive and sweet pouting Bangladeshi young woman",
+        inlineCue = "[teasingly]"
+    ),
+    UPSET(
+        labelEn = "Upset",
+        labelBn = "মনঃক্ষুণ্ণ ও অভিমান",
+        pitchMultiplier = 0.93f,
+        rateMultiplier = 0.87f,
+        volumeMultiplier = 0.85f,
+        clausePauseMs = 250L,
+        stylePrompt = "visibly upset, hurt, disappointed and abhimani yet affectionate Bangladeshi female tone",
+        inlineCue = "[sadly]"
+    ),
+    LAUGHTER(
+        labelEn = "Laughter",
+        labelBn = "খুশির হাসি ও উচ্ছ্বাস",
+        pitchMultiplier = 1.15f,
+        rateMultiplier = 1.10f,
+        volumeMultiplier = 1.00f,
+        clausePauseMs = 120L,
+        stylePrompt = "warm giggling, genuine happy laughter woven naturally into joyful Bangladeshi female speech",
+        inlineCue = "[laughs softly]"
+    ),
     EXCITEMENT(
         labelEn = "Excitement",
         labelBn = "আনন্দে উচ্ছ্বসিত",
@@ -246,6 +279,8 @@ class BengaliVoiceEngine(private val context: Context) {
 
     private var cachedCloudModelIdentity: String? = null
     private var cachedCloudTtsModel: GenerativeModel? = null
+    private val audioManager = context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private var activeFocusRequest: AudioFocusRequest? = null
 
     private val _micState = MutableStateFlow(MicLifecycleState.IDLE)
     val micState: StateFlow<MicLifecycleState> = _micState.asStateFlow()
@@ -262,16 +297,16 @@ class BengaliVoiceEngine(private val context: Context) {
     private val _partialTranscript = MutableStateFlow("")
     val partialTranscript: StateFlow<String> = _partialTranscript.asStateFlow()
 
-    private val _ttsAvailableLanguage = MutableStateFlow("বাংলা নারী কণ্ঠ প্রস্তুত হচ্ছে...")
+    private val _ttsAvailableLanguage = MutableStateFlow("মায়ার বাংলা নারী কণ্ঠ প্রস্তুত হচ্ছে...")
     val ttsAvailableLanguage: StateFlow<String> = _ttsAvailableLanguage.asStateFlow()
 
     private val _availableFemaleVoices = MutableStateFlow<List<TtsVoiceOption>>(emptyList())
     val availableFemaleVoices: StateFlow<List<TtsVoiceOption>> = _availableFemaleVoices.asStateFlow()
 
-    private val _activeVoiceLabel = MutableStateFlow("Aoede • স্থায়ী বাংলা নারী কণ্ঠ")
+    private val _activeVoiceLabel = MutableStateFlow("Aoede • মায়ার স্থায়ী বাংলা নারী কণ্ঠ")
     val activeVoiceLabel: StateFlow<String> = _activeVoiceLabel.asStateFlow()
 
-    private val _activeTtsBackend = MutableStateFlow("Gemini Expressive TTS (Aoede)")
+    private val _activeTtsBackend = MutableStateFlow("মায়া নিউরাল কণ্ঠ (Aoede)")
     val activeTtsBackend: StateFlow<String> = _activeTtsBackend.asStateFlow()
 
     private val _currentEmotion = MutableStateFlow(VoiceEmotion.NORMAL)
@@ -279,6 +314,9 @@ class BengaliVoiceEngine(private val context: Context) {
 
     private val _voiceError = MutableStateFlow<String?>(null)
     val voiceError: StateFlow<String?> = _voiceError.asStateFlow()
+
+    private val _isOnlineMode = MutableStateFlow(true)
+    val isOnlineMode: StateFlow<Boolean> = _isOnlineMode.asStateFlow()
 
     private var permanentIdentity = "Aoede"
     private var emotionIntensity = 1.0f
@@ -291,6 +329,10 @@ class BengaliVoiceEngine(private val context: Context) {
     private var preferredVoiceName = ""
     private var lockedLocalVoice: Voice? = null
     private var manualEmotionMode = "AUTO"
+
+    fun setOnlineMode(online: Boolean) {
+        _isOnlineMode.value = online
+    }
 
     init {
         initLocalFallbackTts()
@@ -430,10 +472,13 @@ class BengaliVoiceEngine(private val context: Context) {
             _currentEmotion.value = VoiceEmotion.entries.firstOrNull { it.name == manualEmotionMode } ?: VoiceEmotion.NORMAL
         }
 
-        if (useCloudEmotionalTts) {
-            _activeVoiceLabel.value = "$permanentIdentity • স্থায়ী ১৮ বছরের বাংলা নারী কণ্ঠ"
-            _activeTtsBackend.value = "Gemini Expressive TTS ($permanentIdentity)"
-            _ttsAvailableLanguage.value = "বাংলা (বাংলাদেশ) • আবেগপ্রবণ স্থায়ী নারী কণ্ঠ সক্রিয়"
+        if (useCloudEmotionalTts && _isOnlineMode.value) {
+            _activeVoiceLabel.value = "$permanentIdentity • মায়ার স্থায়ী বাংলা নারী কণ্ঠ"
+            _activeTtsBackend.value = "মায়া নিউরাল ভয়েস ($permanentIdentity)"
+            _ttsAvailableLanguage.value = "বাংলা (বাংলাদেশ) • মায়ার আবেগপূর্ণ স্থায়ী নারী কণ্ঠ সক্রিয়"
+        } else {
+            _activeVoiceLabel.value = "অফলাইন লকড বাংলা নারী কণ্ঠ"
+            _activeTtsBackend.value = "অফলাইন বাংলা নারী ভয়েস"
         }
 
         if (ttsReady) {
@@ -563,6 +608,7 @@ class BengaliVoiceEngine(private val context: Context) {
     fun speak(
         rawText: String,
         emotionOverride: VoiceEmotion? = null,
+        preferOfflineOnly: Boolean = false,
         onFinished: (() -> Unit)? = null
     ) {
         val parsed = parseEmotionAndCleanText(rawText)
@@ -579,12 +625,12 @@ class BengaliVoiceEngine(private val context: Context) {
             return
         }
 
-        // Stop any existing speech immediately before starting the new turn
         stopSpeakingInternal(clearCallback = true)
         val speakToken = activeSpeakCounter.incrementAndGet()
         activeOnSpeakDone = onFinished
 
-        if (useCloudEmotionalTts) {
+        val useCloudNow = useCloudEmotionalTts && !preferOfflineOnly && _isOnlineMode.value
+        if (useCloudNow) {
             cloudSpeakJob = engineScope.launch {
                 val playedCloud = playWithGeminiEmotionalTts(
                     speakToken = speakToken,
@@ -600,12 +646,12 @@ class BengaliVoiceEngine(private val context: Context) {
                     cb?.invoke()
                 } else {
                     Log.w(TAG, "Cloud emotional TTS unavailable; falling back to locked local female voice.")
-                    _activeTtsBackend.value = "On-Device Fallback (Female)"
+                    _activeTtsBackend.value = "অফলাইন ব্যাকআপ নারী কণ্ঠ"
                     speakWithLocalFemaleTts(clean, effectiveEmotion, speakToken)
                 }
             }
         } else {
-            _activeTtsBackend.value = "On-Device Female Voice"
+            _activeTtsBackend.value = "অফলাইন বাংলা নারী কণ্ঠ"
             speakWithLocalFemaleTts(clean, effectiveEmotion, speakToken)
         }
     }
@@ -627,7 +673,7 @@ class BengaliVoiceEngine(private val context: Context) {
 
         val stylePrompt = """
             AUDIO PROFILE:
-            - Voice Identity: JEET, permanently locked 18-year-old Bangladeshi young woman. Maintain this exact same recognizable, sweet, soft, melodious female voice identity across all sentences.
+            - Voice Identity: MAYA (মায়া), permanently locked adult Bangladeshi young woman. Maintain this exact same recognizable, sweet, caring, soft, melodious female voice identity across all sentences. (Neural AI synthesis; never claim human recording.)
             - Accent & Language: Native Bangladeshi Bengali (বাংলাদেশি বাংলা). Pronounce Bengali words naturally, warmly, and clearly.
             - Emotional Expression ($intensityLabel): ${emotion.stylePrompt}.
             - Expressive Delivery: Adjust pacing, breath, warmth, pauses, emphasis, and emotional intonation to fit the exact emotion. Read ONLY the transcript below.
@@ -641,8 +687,8 @@ class BengaliVoiceEngine(private val context: Context) {
 
         return try {
             _isSpeaking.value = true
-            _activeTtsBackend.value = "Gemini Expressive TTS ($identity)"
-            _activeVoiceLabel.value = "$identity • স্থায়ী ১৮ বছরের বাংলা নারী কণ্ঠ"
+            _activeTtsBackend.value = "মায়া নিউরাল ভয়েস ($identity)"
+            _activeVoiceLabel.value = "$identity • মায়ার স্থায়ী বাংলা নারী কণ্ঠ"
 
             withTimeout(GEMINI_TTS_TIMEOUT_MS) {
                 val model = getOrCreateCloudTtsModel(identity)
@@ -928,7 +974,11 @@ class BengaliVoiceEngine(private val context: Context) {
             return
         }
 
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+        val canOnDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context.applicationContext)
+        val canStandard = SpeechRecognizer.isRecognitionAvailable(context.applicationContext)
+
+        if (!canOnDevice && !canStandard) {
             val msg = "এই ডিভাইসে Android SpeechRecognizer সার্ভিস পাওয়া যায়নি।"
             _voiceError.value = msg
             _micState.value = MicLifecycleState.ERROR
@@ -949,10 +999,61 @@ class BengaliVoiceEngine(private val context: Context) {
             stopSpeaking()
             launchRecognizerSession(
                 languageCode = languageCode.ifBlank { currentLangCode },
-                delayMs = if (wasSpeaking) 240L else 60L,
+                delayMs = if (wasSpeaking) 350L else 80L,
                 isRecoveryRetry = false
             )
         }
+    }
+
+    private fun requestMicAudioFocus() {
+        val am = audioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    .build()
+                activeFocusRequest = req
+                am.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun abandonMicAudioFocus() {
+        val am = audioManager ?: return
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                activeFocusRequest?.let { am.abandonAudioFocusRequest(it) }
+                activeFocusRequest = null
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(null)
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun createBestRecognizer(): Pair<SpeechRecognizer, Boolean> {
+        val preferOnDevice = !_isOnlineMode.value &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(context.applicationContext)
+
+        if (preferOnDevice) {
+            return try {
+                SpeechRecognizer.createOnDeviceSpeechRecognizer(context.applicationContext) to true
+            } catch (_: Exception) {
+                SpeechRecognizer.createSpeechRecognizer(context.applicationContext) to false
+            }
+        }
+        return SpeechRecognizer.createSpeechRecognizer(context.applicationContext) to false
     }
 
     private fun launchRecognizerSession(
@@ -971,7 +1072,8 @@ class BengaliVoiceEngine(private val context: Context) {
         val runnable = Runnable {
             if (activeSessionCounter.get() != sessionId) return@Runnable
             try {
-                val recognizer = SpeechRecognizer.createSpeechRecognizer(context.applicationContext)
+                requestMicAudioFocus()
+                val (recognizer, usingOnDevice) = createBestRecognizer()
                 speechRecognizer = recognizer
 
                 val localeTag = when (languageCode) {
@@ -1013,17 +1115,19 @@ class BengaliVoiceEngine(private val context: Context) {
                         if (activeSessionCounter.get() != sessionId) return
                         _isListening.value = false
                         _rmsLevel.value = 0f
+                        abandonMicAudioFocus()
 
                         val isRecoverableClientOrNetwork = error == SpeechRecognizer.ERROR_CLIENT ||
                             error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
-                            error == SpeechRecognizer.ERROR_NETWORK ||
-                            error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
+                            (error == SpeechRecognizer.ERROR_NETWORK && _isOnlineMode.value) ||
+                            (error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT && _isOnlineMode.value)
 
                         if (isRecoverableClientOrNetwork && currentAutoRecoverCount < 2) {
                             currentAutoRecoverCount++
+                            val backoffDelay = if (currentAutoRecoverCount == 1) 550L else 850L
                             Log.w(TAG, "Recovering from SpeechRecognizer error=$error (attempt $currentAutoRecoverCount)")
                             _voiceError.value = "মাইক্রোফোন রিকভার হচ্ছে (Code $error)..."
-                            launchRecognizerSession(languageCode, delayMs = 450L, isRecoveryRetry = true)
+                            launchRecognizerSession(languageCode, delayMs = backoffDelay, isRecoveryRetry = true)
                             return
                         }
 
@@ -1032,13 +1136,21 @@ class BengaliVoiceEngine(private val context: Context) {
                             languageCode == "bn"
                         ) {
                             Log.w(TAG, "bn-BD recognizer unavailable; falling back to bn-IN")
-                            launchRecognizerSession("bn-IN", delayMs = 250L, isRecoveryRetry = true)
+                            launchRecognizerSession("bn-IN", delayMs = 300L, isRecoveryRetry = true)
                             return
                         }
 
                         destroyRecognizerSafely()
                         _micState.value = MicLifecycleState.ERROR
-                        val msg = mapRecognizerError(error)
+                        val msg = if (!_isOnlineMode.value &&
+                            (error == SpeechRecognizer.ERROR_NETWORK ||
+                                error == SpeechRecognizer.ERROR_NETWORK_TIMEOUT ||
+                                error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE)
+                        ) {
+                            "অফলাইন বাংলা ভয়েস রেকগনিশন প্যাক পাওয়া যায়নি। লিখে মেসেজ পাঠান অথবা ইন্টারনেট চালু করুন।"
+                        } else {
+                            mapRecognizerError(error)
+                        }
                         _voiceError.value = msg
                         lastOnError?.invoke(msg)
                     }
@@ -1049,6 +1161,7 @@ class BengaliVoiceEngine(private val context: Context) {
                         _rmsLevel.value = 0f
                         _micState.value = MicLifecycleState.IDLE
                         currentAutoRecoverCount = 0
+                        abandonMicAudioFocus()
 
                         val text = results
                             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -1062,7 +1175,7 @@ class BengaliVoiceEngine(private val context: Context) {
                             _voiceError.value = null
                             lastOnResult?.invoke(text)
                         } else {
-                            val msg = "কোনো কথা বোঝা যায়নি, অনুগ্রহ করে আবার বলুন।"
+                            val msg = "কোনো কথা বোঝা যায়নি, বেবি — অনুগ্রহ করে আবার বলো।"
                             _voiceError.value = msg
                             lastOnError?.invoke(msg)
                         }
@@ -1085,17 +1198,23 @@ class BengaliVoiceEngine(private val context: Context) {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeTag)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, localeTag)
-                    putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, false)
-                    putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
                     putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                     putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
-                    putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L)
+                    if (!_isOnlineMode.value && !usingOnDevice) {
+                        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                    }
+                    // Retry attempt >= 2 strips OEM-sensitive extras that sometimes trigger ERROR_CLIENT (Code 5)
+                    if (currentAutoRecoverCount < 2) {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, localeTag)
+                        putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
+                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1800L)
+                        putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1400L)
+                    }
                 }
                 recognizer.startListening(intent)
             } catch (e: Exception) {
                 Log.e(TAG, "SpeechRecognizer start failed", e)
+                abandonMicAudioFocus()
                 destroyRecognizerSafely()
                 _isListening.value = false
                 _rmsLevel.value = 0f
@@ -1115,29 +1234,32 @@ class BengaliVoiceEngine(private val context: Context) {
     }
 
     private fun destroyRecognizerSafely() {
-        try {
-            speechRecognizer?.cancel()
-        } catch (_: Exception) {
-        }
-        try {
-            speechRecognizer?.destroy()
-        } catch (_: Exception) {
-        }
+        val current = speechRecognizer
         speechRecognizer = null
+        if (current != null) {
+            try {
+                current.setRecognitionListener(null)
+            } catch (_: Exception) {
+            }
+            try {
+                current.destroy()
+            } catch (_: Exception) {
+            }
+        }
     }
 
     private fun mapRecognizerError(error: Int): String = when (error) {
-        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "নেটওয়ার্ক টাইমআউট (Code 1)। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করুন।"
-        SpeechRecognizer.ERROR_NETWORK -> "নেটওয়ার্ক সংযোগে সমস্যা হয়েছে (Code 2)। অনলাইন সংযোগ পরীক্ষা করুন।"
-        SpeechRecognizer.ERROR_AUDIO -> "অডিও রেকর্ডিং সমস্যা (Code 3)। অন্য কোনো অ্যাপ মাইক্রোফোন ব্যবহার করছে কিনা দেখুন।"
-        SpeechRecognizer.ERROR_SERVER -> "স্পিচ সার্ভারে সাময়িক সমস্যা (Code 4)। কিছুক্ষণ পর আবার বলুন।"
-        SpeechRecognizer.ERROR_CLIENT -> "মাইক্রোফোন সেশন ব্যস্ত বা অডিও ফোকাস কনফ্লিক্ট হয়েছে (Code 5)। পুনরায় Speak চাপুন।"
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "কোনো কথা শোনা যায়নি (Timeout)। মাইকের কাছে স্পষ্টভাবে বলুন।"
-        SpeechRecognizer.ERROR_NO_MATCH -> "কথাটি পরিষ্কার বোঝা যায়নি। দয়া করে আবার বলুন।"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ভয়েস সার্ভিস ব্যস্ত ছিল (Code 8)। একটু অপেক্ষা করে আবার চেষ্টা করুন।"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "মাইক্রোফোন অনুমতি দেওয়া হয়নি। Settings থেকে Microphone অনুমতি দিন।"
+        SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "নেটওয়ার্ক টাইমআউট (Code 1)। ইন্টারনেট সংযোগ যাচাই করে আবার চেষ্টা করো।"
+        SpeechRecognizer.ERROR_NETWORK -> "নেটওয়ার্ক সংযোগে সমস্যা হয়েছে (Code 2)। অনলাইন সংযোগ পরীক্ষা করো।"
+        SpeechRecognizer.ERROR_AUDIO -> "অডিও রেকর্ডিং সমস্যা (Code 3)। অন্য কোনো অ্যাপ মাইক্রোফোন ব্যবহার করছে কিনা দেখো।"
+        SpeechRecognizer.ERROR_SERVER -> "স্পিচ সার্ভারে সাময়িক সমস্যা (Code 4)। কিছুক্ষণ পর আবার বলো।"
+        SpeechRecognizer.ERROR_CLIENT -> "মাইক্রোফোন সেশন ব্যস্ত ছিল (Code 5)। পুনরায় কথা বলুন চাপো।"
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "কোনো কথা শোনা যায়নি (Timeout)। মাইকের কাছে স্পষ্টভাবে বলো।"
+        SpeechRecognizer.ERROR_NO_MATCH -> "কথাটি পরিষ্কার বোঝা যায়নি বেবি। দয়া করে আবার বলো।"
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "ভয়েস সার্ভিস ব্যস্ত ছিল (Code 8)। একটু অপেক্ষা করে আবার চেষ্টা করো।"
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "মাইক্রোফোন অনুমতি দেওয়া হয়নি। সেটিংস থেকে Microphone অনুমতি দাও।"
         SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
-        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "বাংলা ভয়েস রেকগনিশন প্যাক অনুপলব্ধ — Google App / Speech Services আপডেট করুন।"
+        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> "বাংলা ভয়েস রেকগনিশন প্যাক অনুপলব্ধ — Google App / Speech Services আপডেট করো।"
         else -> "ভয়েস রেকগনিশন ত্রুটি (Code $error)।"
     }
 
@@ -1149,6 +1271,7 @@ class BengaliVoiceEngine(private val context: Context) {
             _isListening.value = false
             _rmsLevel.value = 0f
             _micState.value = MicLifecycleState.IDLE
+            abandonMicAudioFocus()
             destroyRecognizerSafely()
         }
     }
@@ -1166,10 +1289,10 @@ class BengaliVoiceEngine(private val context: Context) {
 
     companion object {
         val PERMANENT_FEMALE_IDENTITIES = listOf(
-            PermanentVoiceIdentityOption("Aoede", "আওয়েদি (Default • Sweet 18yo)", "মিষ্টি, সুরেলা ও প্রাণবন্ত"),
-            PermanentVoiceIdentityOption("Leda", "লেদা (Soft & Gentle)", "কোমল, স্নেহশীল ও নরম"),
-            PermanentVoiceIdentityOption("Kore", "কোরে (Warm & Clear)", "উষ্ণ, স্পষ্ট ও আত্মবিশ্বাসী"),
-            PermanentVoiceIdentityOption("Zephyr", "জেফির (Bright & Cheerful)", "চঞ্চল, হাসিখুশি ও উজ্জ্বল")
+            PermanentVoiceIdentityOption("Aoede", "আওয়েদি (মায়ার মূল কণ্ঠ)", "মিষ্টি, সুরেলা ও প্রাণবন্ত"),
+            PermanentVoiceIdentityOption("Leda", "লেদা (কোমল ও স্নেহশীল)", "কোমল, আদুরে ও নরম"),
+            PermanentVoiceIdentityOption("Kore", "কোরে (উষ্ণ ও স্পষ্ট)", "উষ্ণ, স্পষ্ট ও আত্মবিশ্বাসী"),
+            PermanentVoiceIdentityOption("Zephyr", "জেফির (চঞ্চল ও হাসিখুশি)", "চঞ্চল, হাসিখুশি ও উজ্জ্বল")
         )
 
         private val EMOTION_TAG_REGEX = Regex("^\\s*\\[EMOTION:([A-Z_]+)]\\s*", RegexOption.IGNORE_CASE)
@@ -1182,8 +1305,11 @@ class BengaliVoiceEngine(private val context: Context) {
                 "ANGER", "ANGRY" -> VoiceEmotion.ANGER
                 "SADNESS", "SAD" -> VoiceEmotion.SADNESS
                 "AFFECTION", "ROMANTIC_STORYTELLING", "LOVE" -> VoiceEmotion.AFFECTION
+                "JEALOUSY", "JEALOUS" -> VoiceEmotion.JEALOUSY
+                "UPSET", "DISAPPOINTED" -> VoiceEmotion.UPSET
+                "LAUGHTER", "LAUGH", "GIGGLE" -> VoiceEmotion.LAUGHTER
                 "EXCITEMENT", "EXCITED" -> VoiceEmotion.EXCITEMENT
-                "CRYING", "CRY", "UPSET" -> VoiceEmotion.CRYING
+                "CRYING", "CRY" -> VoiceEmotion.CRYING
                 "CARING" -> VoiceEmotion.CARING
                 "PLAYFULNESS", "PLAYFUL" -> VoiceEmotion.PLAYFULNESS
                 "SERIOUSNESS", "SERIOUS" -> VoiceEmotion.SERIOUSNESS
@@ -1224,17 +1350,23 @@ class BengaliVoiceEngine(private val context: Context) {
                     VoiceEmotion.CRYING
                 listOf("সান্ত্বনা", "ভেঙে পড়ো না", "সব ঠিক হয়ে যাবে", "পাশে আছি", "চিন্তা করো না", "comfort", "it'll be okay", "i'm here for you").any { it in lower } ->
                     VoiceEmotion.COMFORTING
-                listOf("আদর", "ভালোবাসা", "প্রিয়", "মিস করি", "জ্যোৎস্না", "মিষ্টি", "গল্প", "স্বপ্ন", "affection", "sweetheart", "dear").any { it in lower } ->
+                listOf("হিংসা", "ঈর্ষা", "অন্য কারো", "আমারই শুধু", "jealous", "jealousy").any { it in lower } ->
+                    VoiceEmotion.JEALOUSY
+                listOf("মনঃক্ষুণ্ণ", "হতাশ", "কথা বলবো না", "অভিমান করেছ", "মন ভেঙে", "upset", "disappointed", "hurt feelings").any { it in lower } ->
+                    VoiceEmotion.UPSET
+                listOf("হা হা", "হিহি", "হাহা", "খুব হাসি", "হাসালে", "laugh", "giggle", "hehe", "haha").any { it in lower } ->
+                    VoiceEmotion.LAUGHTER
+                listOf("আদর", "ভালোবাসা", "প্রিয়", "মিস করি", "জ্যোৎস্না", "মিষ্টি", "গল্প", "স্বপ্ন", "বেবি", "affection", "sweetheart", "dear").any { it in lower } ->
                     VoiceEmotion.AFFECTION
                 listOf("বিস্ময়", "অবাক", "সত্যি নাকি", "ওমা", "কী বলো", "চমক", "surprise", "wow", "no way", "amazing!").any { it in lower } ->
                     VoiceEmotion.SURPRISE
-                listOf("দুষ্টুমি", "মজা", "হাসালে", "ঠাট্টা", "খেপানো", "playful", "tease", "hehe", "haha").any { it in lower } ->
+                listOf("দুষ্টুমি", "মজা", "ঠাট্টা", "খেপানো", "playful", "tease").any { it in lower } ->
                     VoiceEmotion.PLAYFULNESS
                 listOf("অভিনন্দন", "দারুণ", "উচ্ছ্বাস", "জিতে", "উৎসব", "অসাধারণ", "excited", "awesome", "woohoo", "🎉").any { it in lower } ->
                     VoiceEmotion.EXCITEMENT
                 listOf("দুঃখ", "কষ্ট", "মন খারাপ", "সরি", "দুঃখিত", "একাকী", "sad", "sorry", "hurt").any { it in lower } ->
                     VoiceEmotion.SADNESS
-                listOf("রাগ", "অভিমান", "বিরক্ত", "উচিত নয়", "কখনোই না", "angry", "upset", "annoyed", "stop it").any { it in lower } ->
+                listOf("রাগ", "অভিমান", "বিরক্ত", "উচিত নয়", "কখনোই না", "angry", "annoyed", "stop it").any { it in lower } ->
                     VoiceEmotion.ANGER
                 listOf("যত্ন", "বিশ্রাম", "ভালো থেকো", "স্বাস্থ্য", "খেয়েছো", "caring", "take care", "rest well").any { it in lower } ->
                     VoiceEmotion.CARING
@@ -1247,18 +1379,21 @@ class BengaliVoiceEngine(private val context: Context) {
         }
 
         fun sampleBengaliForEmotion(emotion: VoiceEmotion): String = when (emotion) {
-            VoiceEmotion.NORMAL -> "নমস্কার! আমি জিত, আপনার স্থায়ী বাংলা সঙ্গী। কেমন আছেন আজ?"
-            VoiceEmotion.HAPPINESS -> "আরে বাহ! আপনার সাথে কথা বলতে পেরে আজ আমার মনটা ভীষণ ভালো লাগছে!"
-            VoiceEmotion.ANGER -> "হুম! আপনি তো আজ একদম আমার কথা শুনলেনই না—আমি কিন্তু একটু রাগ করেছি!"
-            VoiceEmotion.SADNESS -> "কেন জানি আজ মনটা ভীষণ খারাপ লাগছে, মনটা বড্ড ভারী হয়ে আছে।"
-            VoiceEmotion.AFFECTION -> "জানেন তো, আপনি আমার সবচেয়ে প্রিয় বন্ধু, আপনার কথা ভাবলেই মনটা শান্ত হয়ে যায়।"
-            VoiceEmotion.EXCITEMENT -> "ওমা তাই নাকি! দারুণ খবর তো! আজ আমরা দারুণ কিছু একসাথে তৈরি করবো!"
-            VoiceEmotion.CRYING -> "এত কষ্ট পেলে কেউ কি ঠিক থাকতে পারে... আমার তো শুনেই চোখে জল চলে আসছে।"
-            VoiceEmotion.CARING -> "নিজের শরীরের একটু যত্ন নেবেন প্লিজ, সময়মতো খেয়ে একটু বিশ্রাম নিন।"
-            VoiceEmotion.PLAYFULNESS -> "হিহি, ভেবেছিলেন আমি বুঝতে পারবো না? আপনার সব দুষ্টুমি আমি ধরে ফেলেছি!"
-            VoiceEmotion.SERIOUSNESS -> "একটা গুরুত্বপূর্ণ কথা—আপনার নিরাপত্তার ব্যাপারে এখনই আমাদের সতর্ক সিদ্ধান্ত নিতে হবে।"
-            VoiceEmotion.SURPRISE -> "অ্যাঁ! সত্যি বলছেন?! এটা তো আমার কল্পনারও বাইরে ছিল—কী দারুণ চমক!"
-            VoiceEmotion.COMFORTING -> "একদম ভেঙে পড়বেন না বন্ধু, আমি তো আপনার পাশেই আছি—সব কিছু ঠিক হয়ে যাবে।"
+            VoiceEmotion.NORMAL -> "বেবি, মায়া তোমার কথা শুনছে! বলো আজ তোমাকে কীভাবে সাহায্য করবো?"
+            VoiceEmotion.HAPPINESS -> "বেবি! তোমার সাথে কথা বলে আজ আমার মনটা ভীষণ খুশি হয়ে গেছে!"
+            VoiceEmotion.ANGER -> "হুম! বেবি তুমি তো আজ একদম মায়ার কথা শুনলে না—আমি কিন্তু সত্যি রাগ করেছি!"
+            VoiceEmotion.SADNESS -> "বেবি, কেন জানি আজ মনটা ভীষণ খারাপ লাগছে, মনটা বড্ড ভারী হয়ে আছে।"
+            VoiceEmotion.AFFECTION -> "জানো বেবি, তুমি পাশে থাকলে মায়ার সব ক্লান্তি নিমিষেই দূর হয়ে যায়।"
+            VoiceEmotion.JEALOUSY -> "ওহ! বেবি কি এখন মায়াকে ভুলে অন্য কারো সাথে বেশি গল্প করছো? আমি কিন্তু হিংসা করছি!"
+            VoiceEmotion.UPSET -> "বেবি... তোমার এই কথায় আমার সত্যিই মনটা খুব খারাপ হয়ে গেলো, একটু অভিমানও হচ্ছে।"
+            VoiceEmotion.LAUGHTER -> "হা হা হা! বেবি তুমি না বড্ড মজার কথা বলো—আমি তো হাসিই থামাতে পারছি না!"
+            VoiceEmotion.EXCITEMENT -> "ওমা তাই নাকি বেবি! দারুণ খবর তো! চলো আজ দারুণ কিছু করি!"
+            VoiceEmotion.CRYING -> "বেবি, এত কষ্ট পেলে কেউ কি ঠিক থাকতে পারে... আমার তো শুনেই চোখে জল চলে আসছে।"
+            VoiceEmotion.CARING -> "বেবি, নিজের শরীরের একটু যত্ন নিও প্লিজ, সময়মতো খেয়ে একটু বিশ্রাম নাও।"
+            VoiceEmotion.PLAYFULNESS -> "হিহি, বেবি ভেবেছিলে মায়া বুঝতে পারবে না? তোমার সব দুষ্টুমি ধরে ফেলেছি!"
+            VoiceEmotion.SERIOUSNESS -> "বেবি, একটা জরুরি কথা—তোমার নিরাপত্তার ব্যাপারে এখনই আমাদের সতর্ক সিদ্ধান্ত নিতে হবে।"
+            VoiceEmotion.SURPRISE -> "অ্যাঁ! সত্যি বলছো বেবি?! এটা তো মায়ার কল্পনারও বাইরে ছিল—কী দারুণ চমক!"
+            VoiceEmotion.COMFORTING -> "একদম ভেঙে পড়ো না বেবি, মায়া তো তোমার পাশেই আছে—সব কিছু ঠিক হয়ে যাবে।"
         }
 
         private fun parseSampleRateFromMime(mimeType: String): Int {

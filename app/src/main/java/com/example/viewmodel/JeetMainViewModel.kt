@@ -18,8 +18,11 @@ import com.example.ai.JeetAiBrain
 import com.example.ai.YouTubeMetadataPackage
 import com.example.automation.ContactEntry
 import com.example.automation.InstalledAppItem
+import com.example.automation.PendingConfirmationAction
 import com.example.automation.PermissionStatusItem
+import com.example.automation.PersonalTaskRouter
 import com.example.automation.PhoneAutomationEngine
+import com.example.automation.TaskRouteResult
 import com.example.core.AppCheckCoordinator
 import com.example.core.AppCheckStatus
 import com.example.core.DeviceHardwareSnapshot
@@ -43,6 +46,8 @@ import com.example.security.SecurityScanReport
 import com.example.services.CapturedNotification
 import com.example.services.CompanionServiceBus
 import com.example.services.FloatingCompanionService
+import com.example.services.IncomingCallAnnouncement
+import com.example.services.MayaCompanionBridge
 import com.example.services.ScreenCaptureService
 import com.example.services.VoiceCompanionService
 import com.example.studio.ImageBitmapProcessor
@@ -157,12 +162,18 @@ class JeetMainViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     val notifications: StateFlow<List<CapturedNotification>> = CompanionServiceBus.notifications
+    val lastIncomingCall: StateFlow<IncomingCallAnnouncement?> = CompanionServiceBus.lastIncomingCall
     val accessibilityActive: StateFlow<Boolean> = CompanionServiceBus.accessibilityActive
     val activeWindowPackage: StateFlow<String> = CompanionServiceBus.activeWindowPackage
     val floatingOverlayRunning: StateFlow<Boolean> = CompanionServiceBus.floatingOverlayRunning
     val voiceServiceRunning: StateFlow<Boolean> = CompanionServiceBus.voiceServiceRunning
+    val wakeWordListening: StateFlow<Boolean> = CompanionServiceBus.wakeWordListening
     val screenSharingActive: StateFlow<Boolean> = CompanionServiceBus.screenSharingActive
     val screenCaptureError: StateFlow<String?> = CompanionServiceBus.screenCaptureError
+    val isOnline: StateFlow<Boolean> = MayaCompanionBridge.isOnline
+
+    private val _pendingConfirmationAction = MutableStateFlow<PendingConfirmationAction?>(null)
+    val pendingConfirmationAction: StateFlow<PendingConfirmationAction?> = _pendingConfirmationAction.asStateFlow()
 
     private val _twoWayVoiceActive = MutableStateFlow(false)
     val twoWayVoiceActive: StateFlow<Boolean> = _twoWayVoiceActive.asStateFlow()
@@ -251,11 +262,14 @@ class JeetMainViewModel(
     private var startupGreetingTriggered = false
 
     init {
+        MayaCompanionBridge.ensureInitialized(appContext)
         viewModelScope.launch {
             repository.ensureUserProfile(userDisplayName)
         }
         viewModelScope.launch {
-            AppCheckCoordinator.refreshToken(forceRefresh = false)
+            if (isOnline.value) {
+                AppCheckCoordinator.refreshToken(forceRefresh = false)
+            }
         }
         viewModelScope.launch {
             settings.collect { s ->
@@ -304,7 +318,7 @@ class JeetMainViewModel(
             kotlinx.coroutines.delay(550L)
             val s = settings.value
             if (s.autoGreetOnLaunch && !s.voiceMuted && !s.quietHoursEnabled) {
-                val greeting = "নমস্কার $userDisplayName! আমি জিত, আপনার স্থায়ী বাংলা সঙ্গী। কেমন আছেন আজ? বলুন আপনাকে কীভাবে সাহায্য করবো?"
+                val greeting = "হ্যালো বেবি! মায়া চলে এসেছে, তোমার কথাই শুনছিলাম। কেমন আছো আজ? বলো মায়া তোমাকে কীভাবে সাহায্য করবে?"
                 val emotion = if (s.emotionMode == "AUTO") VoiceEmotion.HAPPINESS
                 else VoiceEmotion.entries.firstOrNull { it.name == s.emotionMode } ?: VoiceEmotion.HAPPINESS
                 voiceEngine.speak(greeting, emotionOverride = emotion)
@@ -328,6 +342,48 @@ class JeetMainViewModel(
                 onSuccess = { "Firebase App Check টোকেন সফলভাবে রিফ্রেশ হয়েছে।" },
                 onFailure = { AppCheckCoordinator.status.value.statusDetail }
             )
+        }
+    }
+
+    fun saveManualAppCheckDebugToken(rawToken: String) {
+        val ok = AppCheckCoordinator.saveCustomDebugTokenAndReinstall(appContext, rawToken)
+        if (ok) {
+            refreshAppCheck()
+        } else {
+            _toastBanner.value = "সঠিক ডিবাগ টোকেন UUID দিন।"
+        }
+    }
+
+    fun resetAppCheckToRecaptcha() {
+        val ok = AppCheckCoordinator.switchToRecaptchaProvider(appContext)
+        if (ok) {
+            refreshAppCheck()
+        } else {
+            _toastBanner.value = "reCAPTCHA Enterprise প্রোভাইডার চালু করা যায়নি।"
+        }
+    }
+
+    fun confirmPendingAction() {
+        val action = _pendingConfirmationAction.value ?: return
+        _pendingConfirmationAction.value = null
+        val outcome = MayaCompanionBridge.executeConfirmedAction(appContext, action)
+        _toastBanner.value = outcome
+        viewModelScope.launch {
+            repository.addChatMessage("model", outcome, "action", settings.value.languageCode)
+            repository.logActivity("Assistant", action.titleBn, "success", outcome)
+        }
+        val s = settings.value
+        if (s.autoSpeakReplies && !s.quietHoursEnabled && !s.voiceMuted) {
+            voiceEngine.speak(outcome, VoiceEmotion.HAPPINESS)
+        }
+    }
+
+    fun cancelPendingAction() {
+        _pendingConfirmationAction.value = null
+        val msg = "বেবি, তোমার নির্দেশমতো কাজটি বাতিল করা হয়েছে।"
+        _toastBanner.value = msg
+        if (settings.value.autoSpeakReplies && !settings.value.voiceMuted) {
+            voiceEngine.speak(msg, VoiceEmotion.CARING)
         }
     }
 
@@ -393,6 +449,39 @@ class JeetMainViewModel(
                 ?.map { "${it.title}: ${it.content}" }
                 .orEmpty()
 
+            // First check Local/Offline Assistant & App Launcher & Confirmation-Gated Tasks
+            if (attachedImage == null && !includeSharedScreenIfConsented) {
+                when (val routed = PersonalTaskRouter.routeUserCommand(appContext, clean, isOnline.value, memories)) {
+                    is TaskRouteResult.HandledImmediately -> {
+                        repository.addChatMessage("model", routed.replyBn, routed.agentTag, lang)
+                        _chatStreamingState.value = ActionUiState.Success(routed.replyBn)
+                        _orbState.value = CompanionOrbState.IDLE
+                        val shouldSpeak = s.autoSpeakReplies && !s.quietHoursEnabled && !s.voiceMuted
+                        if (shouldSpeak) {
+                            voiceEngine.speak(routed.replyBn, emotionOverride = routed.emotion) {
+                                if (continueVoiceTurn && _twoWayVoiceActive.value && !settings.value.voiceMuted) {
+                                    startVoiceTurn(fromTwoWayLoop = true)
+                                }
+                            }
+                        } else if (continueVoiceTurn && _twoWayVoiceActive.value) {
+                            startVoiceTurn(fromTwoWayLoop = true)
+                        }
+                        return@launch
+                    }
+                    is TaskRouteResult.NeedsConfirmation -> {
+                        _pendingConfirmationAction.value = routed.action
+                        repository.addChatMessage("model", routed.replyBn, "confirmation", lang)
+                        _chatStreamingState.value = ActionUiState.Success(routed.replyBn)
+                        _orbState.value = CompanionOrbState.IDLE
+                        if (s.autoSpeakReplies && !s.quietHoursEnabled && !s.voiceMuted) {
+                            voiceEngine.speak(routed.replyBn, emotionOverride = routed.emotion)
+                        }
+                        return@launch
+                    }
+                    is TaskRouteResult.PassToCloudAi -> { /* Continue to Gemini */ }
+                }
+            }
+
             val history = (chatsState.value as? StreamUiState.Success)?.data
                 ?.takeLast(12)
                 ?.map { it.role to it.content }
@@ -409,7 +498,7 @@ class JeetMainViewModel(
                     historyPairs = history,
                     memoryContext = memories,
                     languageCode = lang,
-                    onlineSearchEnabled = s.onlineSearchEnabled,
+                    onlineSearchEnabled = s.onlineSearchEnabled && isOnline.value,
                     attachedImage = attachedImage,
                     screenBitmap = screenFrame
                 ).collect { accumulated ->
@@ -440,7 +529,7 @@ class JeetMainViewModel(
                     }
                 } else {
                     _orbState.value = CompanionOrbState.ERROR
-                    _chatStreamingState.value = ActionUiState.Error("Gemini থেকে খালি উত্তর এসেছে।")
+                    _chatStreamingState.value = ActionUiState.Error("মায়ার কাছ থেকে কোনো উত্তর পাওয়া যায়নি।")
                     _twoWayVoiceActive.value = false
                 }
             } catch (e: CancellationException) {
@@ -462,11 +551,11 @@ class JeetMainViewModel(
         val lower = raw.lowercase()
         return when {
             "app check" in lower || ("403" in lower && "token" in lower) ->
-                "Firebase App Check টোকেন ত্রুটি (403): Settings থেকে Refresh App Check চাপুন অথবা নেটওয়ার্ক যাচাই করুন।"
+                "Firebase App Check যাচাই ব্যর্থ (403): সেটিংস থেকে টোকেন রিফ্রেশ করুন অথবা ইন্টারনেট ও Play Services যাচাই করুন।"
             "timeout" in lower || "deadline" in lower ->
-                "উত্তর আসতে সময় বেশি লেগেছে (Timeout)। নেটওয়ার্ক পরীক্ষা করে আবার চেষ্টা করুন।"
+                "উত্তর আসতে সময় বেশি লেগেছে (Timeout)। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
             "network" in lower || "unable to resolve host" in lower ->
-                "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। অনুগ্রহ করে ইন্টারনেট চালু করুন।"
+                "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। এখন অফলাইন টুল ব্যবহার করুন অথবা ইন্টারনেট চালু করুন।"
             else -> raw.ifBlank { "AI অনুরোধ সম্পন্ন করা যায়নি।" }
         }
     }
@@ -1129,6 +1218,18 @@ class JeetMainViewModel(
         viewModelScope.launch { preferencesManager.setAutoReadNotifications(enabled) }
     }
 
+    fun setWakeWordEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setWakeWordEnabled(enabled) }
+    }
+
+    fun setCallAnnouncementEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setCallAnnouncementEnabled(enabled) }
+    }
+
+    fun setCallAnnouncementMuted(muted: Boolean) {
+        viewModelScope.launch { preferencesManager.setCallAnnouncementMuted(muted) }
+    }
+
     fun setPerformanceMode(mode: String) {
         viewModelScope.launch { preferencesManager.setPerformanceMode(mode) }
     }
@@ -1139,7 +1240,7 @@ class JeetMainViewModel(
 
     fun readNotificationAloud(n: CapturedNotification) {
         if (settings.value.privacyMode) {
-            _toastBanner.value = "Privacy Mode চালু আছে: নোটিফিকেশন পড়া মিউট করা আছে।"
+            _toastBanner.value = "প্রাইভেসি মোড চালু আছে: নোটিফিকেশন পড়া বন্ধ রাখা হয়েছে।"
             return
         }
         voiceEngine.speak("${n.appName} থেকে ${n.title} বলেছেন: ${n.text}", VoiceEmotion.NORMAL)
@@ -1147,7 +1248,8 @@ class JeetMainViewModel(
 
     override fun onCleared() {
         super.onCleared()
-        voiceEngine.release()
+        // Do not tear down shared MayaCompanionBridge voiceEngine so background/floating services stay alive
+        voiceEngine.stopListening()
     }
 
     companion object {
@@ -1158,6 +1260,7 @@ class JeetMainViewModel(
             userDisplayName: String
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
+                MayaCompanionBridge.ensureInitialized(application)
                 val db = FirebaseFirestore.getInstance(databaseId)
                 JeetMainViewModel(
                     appContext = application.applicationContext,
@@ -1166,8 +1269,8 @@ class JeetMainViewModel(
                     repository = JeetRepository(db),
                     localDb = AppDatabase.getInstance(application),
                     preferencesManager = PreferencesManager(application),
-                    voiceEngine = BengaliVoiceEngine(application),
-                    aiBrain = JeetAiBrain()
+                    voiceEngine = MayaCompanionBridge.voiceEngine(application),
+                    aiBrain = MayaCompanionBridge.aiBrain(application)
                 )
             }
         }

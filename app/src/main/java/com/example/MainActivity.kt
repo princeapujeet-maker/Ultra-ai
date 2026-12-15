@@ -122,34 +122,34 @@ data class NavItem(
 )
 
 private val PrimaryDestinations = listOf(
-    NavItem("home", "Home", Icons.Default.Home),
-    NavItem("ai_chat", "AI Chat", Icons.Default.AutoAwesome),
-    NavItem("voice", "Voice", Icons.Default.Mic),
-    NavItem("image_studio", "Image AI", Icons.Default.Image),
-    NavItem("youtube_studio", "YouTube", Icons.Default.PlayCircle)
+    NavItem("home", "হোম", Icons.Default.Home),
+    NavItem("ai_chat", "মায়া চ্যাট", Icons.Default.AutoAwesome),
+    NavItem("voice", "ভয়েস", Icons.Default.Mic),
+    NavItem("image_studio", "ছবি AI", Icons.Default.Image),
+    NavItem("youtube_studio", "ইউটিউব", Icons.Default.PlayCircle)
 )
 
 private val AllModuleDestinations = listOf(
-    NavItem("home", "Home Dashboard", Icons.Default.Home),
-    NavItem("ai_chat", "AI Chat (BN/EN/HI)", Icons.Default.AutoAwesome),
-    NavItem("voice", "Voice Companion (বাংলা)", Icons.Default.Mic),
-    NavItem("screen_share", "Screen Understanding", Icons.Default.ScreenShare),
-    NavItem("phone_control", "Phone Control", Icons.Default.PhoneAndroid),
-    NavItem("floating", "Floating Assistant", Icons.Default.BubbleChart),
-    NavItem("sms_comms", "SMS & Communication", Icons.Default.Sms),
-    NavItem("notifications", "Notifications", Icons.Default.Notifications),
-    NavItem("planner", "Daily Planner & Calendar", Icons.Default.CalendarMonth),
-    NavItem("agents", "Autonomous AI Agents", Icons.Default.SmartToy),
-    NavItem("image_studio", "AI Image Studio", Icons.Default.Image),
-    NavItem("image_editor", "Image & Thumbnail Editor", Icons.Default.Edit),
-    NavItem("video_studio", "AI Video Studio", Icons.Default.Videocam),
-    NavItem("youtube_studio", "YouTube Creator Studio", Icons.Default.PlayCircle),
-    NavItem("memory_files", "Memory, Files & Vision", Icons.Default.FolderShared),
-    NavItem("cybersecurity", "Cybersecurity Center", Icons.Default.Security),
-    NavItem("finance", "Personal Finance", Icons.Default.AccountBalanceWallet),
-    NavItem("research", "Research & Utilities", Icons.Default.Public),
-    NavItem("permissions", "Privacy & Permissions", Icons.Default.Lock),
-    NavItem("settings", "Settings", Icons.Default.Settings)
+    NavItem("home", "হোম ড্যাশবোর্ড", Icons.Default.Home),
+    NavItem("ai_chat", "মায়া এআই চ্যাট", Icons.Default.AutoAwesome),
+    NavItem("voice", "বাংলা ভয়েস সঙ্গী (মায়া)", Icons.Default.Mic),
+    NavItem("screen_share", "স্ক্রিন বোঝা ও সহায়তা", Icons.Default.ScreenShare),
+    NavItem("phone_control", "ফোন কন্ট্রোল সেন্টার", Icons.Default.PhoneAndroid),
+    NavItem("floating", "ভাসমান মায়া বাবল", Icons.Default.BubbleChart),
+    NavItem("sms_comms", "এসএমএস ও যোগাযোগ", Icons.Default.Sms),
+    NavItem("notifications", "নোটিফিকেশন ও কল ঘোষণা", Icons.Default.Notifications),
+    NavItem("planner", "দৈনিক প্ল্যানার ও ক্যালেন্ডার", Icons.Default.CalendarMonth),
+    NavItem("agents", "স্বয়ংক্রিয় এআই এজেন্ট", Icons.Default.SmartToy),
+    NavItem("image_studio", "এআই ছবি স্টুডিও", Icons.Default.Image),
+    NavItem("image_editor", "ছবি ও থাম্বনেইল এডিটর", Icons.Default.Edit),
+    NavItem("video_studio", "এআই ভিডিও স্টুডিও", Icons.Default.Videocam),
+    NavItem("youtube_studio", "ইউটিউব ক্রিয়েটর স্টুডিও", Icons.Default.PlayCircle),
+    NavItem("memory_files", "মেমোরি, ফাইল ও ভিশন", Icons.Default.FolderShared),
+    NavItem("cybersecurity", "সাইবার নিরাপত্তা কেন্দ্র", Icons.Default.Security),
+    NavItem("finance", "ব্যক্তিগত হিসাব ও বাজেট", Icons.Default.AccountBalanceWallet),
+    NavItem("research", "গবেষণা ও ইউটিলিটি", Icons.Default.Public),
+    NavItem("permissions", "প্রাইভেসি ও অনুমতি", Icons.Default.Lock),
+    NavItem("settings", "সেটিংস", Icons.Default.Settings)
 )
 
 class MainActivity : ComponentActivity() {
@@ -185,8 +185,8 @@ fun JeetRootApp() {
         }
     } else {
         val uid = user.uid
-        val displayName = user.displayName ?: user.email?.substringBefore("@") ?: "Friend"
-        val email = user.email ?: "Signed in with Google"
+        val displayName = user.displayName ?: user.email?.substringBefore("@") ?: "বেবি"
+        val email = user.email ?: "গুগল অ্যাকাউন্ট দিয়ে যুক্ত"
 
         key(uid) {
             val context = LocalContext.current
@@ -259,7 +259,7 @@ fun JeetMainShell(
                         .padding(12.dp)
                 ) {
                     Text(
-                        text = "JEET AI ULTRA",
+                        text = "মায়া AI আল্ট্রা",
                         style = MaterialTheme.typography.headlineLarge,
                         color = NeonCyan,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -293,7 +293,7 @@ fun JeetMainShell(
                     TopAppBar(
                         title = {
                             Text(
-                                text = AllModuleDestinations.firstOrNull { it.route == currentRoute }?.label ?: "JEET AI ULTRA",
+                                text = AllModuleDestinations.firstOrNull { it.route == currentRoute }?.label ?: "মায়া AI আল্ট্রা",
                                 style = MaterialTheme.typography.titleLarge
                             )
                         },
@@ -302,7 +302,7 @@ fun JeetMainShell(
                                 onClick = { scope.launch { drawerState.open() } },
                                 modifier = Modifier.testTag("open_drawer_button")
                             ) {
-                                Icon(Icons.Default.Menu, contentDescription = "Open All Modules Menu")
+                                Icon(Icons.Default.Menu, contentDescription = "সব মডিউল মেনু খুলুন")
                             }
                         },
                         actions = {
@@ -313,7 +313,7 @@ fun JeetMainShell(
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.VolumeOff,
-                                        contentDescription = "Stop AI Speaking",
+                                        contentDescription = "মায়ার কথা থামান",
                                         tint = CyberAmber
                                     )
                                 }
@@ -325,7 +325,7 @@ fun JeetMainShell(
                                 ) {
                                     Icon(
                                         Icons.Default.StopScreenShare,
-                                        contentDescription = "Stop Screen Sharing",
+                                        contentDescription = "স্ক্রিন শেয়ার বন্ধ করুন",
                                         tint = CyberRed
                                     )
                                 }
@@ -336,7 +336,7 @@ fun JeetMainShell(
                             ) {
                                 Icon(
                                     Icons.Default.StopCircle,
-                                    contentDescription = "Emergency Stop",
+                                    contentDescription = "জরুরি স্টপ",
                                     tint = CyberRed
                                 )
                             }

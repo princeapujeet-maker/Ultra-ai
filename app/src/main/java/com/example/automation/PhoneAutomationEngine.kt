@@ -8,8 +8,10 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.AlarmClock
 import android.provider.ContactsContract
+import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -38,6 +40,11 @@ data class ContactEntry(
 
 object PhoneAutomationEngine {
 
+    fun isBatteryOptimizationIgnored(context: Context): Boolean {
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return true
+        return pm.isIgnoringBatteryOptimizations(context.packageName)
+    }
+
     fun inspectPermissions(context: Context): List<PermissionStatusItem> {
         val micGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val camGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -45,6 +52,7 @@ object PhoneAutomationEngine {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else true
         val contactsGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+        val phoneStateGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
         val locGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val overlayGranted = Settings.canDrawOverlays(context)
         val notifListenerGranted = NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
@@ -52,17 +60,20 @@ object PhoneAutomationEngine {
         val exactAlarmGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.canScheduleExactAlarms() == true
         } else true
+        val batteryIgnored = isBatteryOptimizationIgnored(context)
 
         return listOf(
-            PermissionStatusItem("mic", "Microphone (RECORD_AUDIO)", "Required for Bengali/English/Hindi voice recognition.", micGranted, false),
-            PermissionStatusItem("camera", "Camera (CAMERA)", "Required for live CameraX vision, OCR, and document scan.", camGranted, false),
-            PermissionStatusItem("notifications", "Post Notifications", "Required for reminders and foreground voice/overlay status.", notifGranted, false),
-            PermissionStatusItem("contacts", "Read Contacts", "Optional: lets Jeet match contact names for SMS/call drafts.", contactsGranted, false),
-            PermissionStatusItem("location", "Coarse Location", "Optional: enables city/area-aware context and reminders.", locGranted, false),
-            PermissionStatusItem("overlay", "Display Over Other Apps", "Required for movable Floating AI Orb. Does not grant phone control.", overlayGranted, true),
-            PermissionStatusItem("notif_listener", "Notification Access", "Optional: allows reading/summarizing incoming notifications when enabled.", notifListenerGranted, true),
-            PermissionStatusItem("accessibility", "Accessibility Service", "Optional: enables screen navigation & user-approved automation.", accessibilityGranted, true),
-            PermissionStatusItem("exact_alarm", "Alarms & Reminders", "Allows setting exact time alarms via Android AlarmClock.", exactAlarmGranted, true)
+            PermissionStatusItem("mic", "মাইক্রোফোন (RECORD_AUDIO)", "বাংলা, ইংরেজি ও হিন্দি ভয়েস শোনার জন্য প্রয়োজন।", micGranted, false),
+            PermissionStatusItem("camera", "ক্যামেরা (CAMERA)", "ছবি স্ক্যান, OCR লেখা পড়া ও লাইভ ভিশনের জন্য প্রয়োজন।", camGranted, false),
+            PermissionStatusItem("notifications", "নোটিফিকেশন পাঠানো (POST_NOTIFICATIONS)", "২৪ ঘণ্টার সঙ্গী সার্ভিস, রিমাইন্ডার ও ওভারলে চালু রাখতে প্রয়োজন।", notifGranted, false),
+            PermissionStatusItem("phone_state", "ইনকামিং কল স্টেট (READ_PHONE_STATE)", "ঐচ্ছিক: কে কল করছে তা বাংলায় ঘোষণা দেওয়ার সহায়ক হিসেবে ব্যবহৃত হয়।", phoneStateGranted, false),
+            PermissionStatusItem("contacts", "কনট্যাক্ট দেখা (READ_CONTACTS)", "ঐচ্ছিক: পরিচিতদের নাম খুঁজে SMS বা কলের খসড়া তৈরি করতে সাহায্য করে।", contactsGranted, false),
+            PermissionStatusItem("location", "লোকেশন (Coarse Location)", "ঐচ্ছিক: এলাকা অনুযায়ী আবহাওয়া ও রিমাইন্ডার সহায়তা দেয়।", locGranted, false),
+            PermissionStatusItem("overlay", "অন্যান্য অ্যাপের উপরে প্রদর্শন (Overlay)", "ফেসবুক, মেসেঞ্জার, ইউটিউব বা ব্রাউজারের উপরে ফ্লোটিং মায়া আইকন ও চ্যাট দেখানোর জন্য প্রয়োজন।", overlayGranted, true),
+            PermissionStatusItem("notif_listener", "নোটিফিকেশন অ্যাক্সেস", "ফোন কল, মেসেঞ্জার ও হোয়াটসঅ্যাপ কল ও জরুরি বার্তা বাংলায় শোনানোর জন্য।", notifListenerGranted, true),
+            PermissionStatusItem("accessibility", "অ্যাক্সেসিবিলিটি সার্ভিস", "ঐচ্ছিক: ব্যবহারকারীর অনুমোদনে ব্যাক/হোম/রিসেন্টস ন্যাভিগেশনে সাহায্য করে।", accessibilityGranted, true),
+            PermissionStatusItem("battery_opt", "ব্যাটারি অপটিমাইজেশন (24h Service)", "২৪ ঘণ্টা ব্যাকগ্রাউন্ড সার্ভিস স্থির রাখতে ফোনের ব্যাটারি সেটিংসে 'Unrestricted' নির্বাচন করা ভালো।", batteryIgnored, true),
+            PermissionStatusItem("exact_alarm", "অ্যালার্ম ও রিমাইন্ডার", "Android AlarmClock-এর মাধ্যমে সঠিক সময়ে অ্যালার্ম সেট করার অনুমতি।", exactAlarmGranted, true)
         )
     }
 
@@ -82,6 +93,18 @@ object PhoneAutomationEngine {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun openCameraApp(context: Context): Boolean {
+        return try {
+            val intent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
             context.startActivity(intent)
             true
         } catch (_: Exception) {
@@ -124,7 +147,7 @@ object PhoneAutomationEngine {
             val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
                 putExtra(AlarmClock.EXTRA_HOUR, hour.coerceIn(0, 23))
                 putExtra(AlarmClock.EXTRA_MINUTES, minute.coerceIn(0, 59))
-                putExtra(AlarmClock.EXTRA_MESSAGE, message.ifBlank { "Jeet AI Reminder" })
+                putExtra(AlarmClock.EXTRA_MESSAGE, message.ifBlank { "মায়া এআই রিমাইন্ডার" })
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(intent)
@@ -149,7 +172,8 @@ object PhoneAutomationEngine {
 
     fun openDialer(context: Context, phone: String): Boolean {
         return try {
-            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(phone)}")).apply {
+            val uri = if (phone.isBlank()) Uri.parse("tel:") else Uri.parse("tel:${Uri.encode(phone)}")
+            val intent = Intent(Intent.ACTION_DIAL, uri).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(intent)
@@ -170,6 +194,31 @@ object PhoneAutomationEngine {
             true
         } catch (_: Exception) {
             false
+        }
+    }
+
+    fun shareTextDraft(context: Context, text: String, targetPackage: String? = null): Boolean {
+        return try {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+                if (!targetPackage.isNullOrBlank()) setPackage(targetPackage)
+            }
+            val intent = if (targetPackage.isNullOrBlank()) {
+                Intent.createChooser(sendIntent, "মায়া এআই শেয়ার").apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            } else {
+                sendIntent.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+            }
+            context.startActivity(intent)
+            true
+        } catch (_: Exception) {
+            if (!targetPackage.isNullOrBlank()) {
+                shareTextDraft(context, text, null)
+            } else {
+                false
+            }
         }
     }
 
@@ -233,15 +282,15 @@ object PhoneAutomationEngine {
                 }
             }
             val chooser = if (targetPackage.isNullOrBlank()) {
-                Intent.createChooser(sendIntent, "Share via Jeet AI Ultra").apply {
+                Intent.createChooser(sendIntent, "মায়া এআই দিয়ে শেয়ার করুন").apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             } else {
                 sendIntent.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
             }
             context.startActivity(chooser)
-            val targetLabel = targetPackage ?: "Android Sharesheet"
-            Result.success("Opened $targetLabel with preview URI. Final sending is completed by the destination app.")
+            val targetLabel = targetPackage ?: "Android শেয়ার শিট"
+            Result.success("$targetLabel খোলা হয়েছে। চূড়ান্ত পাঠানোর কাজটি সংশ্লিষ্ট অ্যাপ থেকেই সম্পন্ন হবে।")
         } catch (e: Exception) {
             Result.failure(e)
         }
