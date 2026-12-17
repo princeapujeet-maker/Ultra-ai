@@ -135,7 +135,7 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "মায়াকে অন্য অ্যাপের মধ্যেও নিরবচ্ছিন্ন রাখতে চাইলে ব্যাটারি অপটিমাইজেশন থেকে ‘সীমাহীন (Unrestricted)’ করে রাখুন।",
+                text = "মায়াবতীকে অন্য অ্যাপের মধ্যেও নিরবচ্ছিন্ন রাখতে চাইলে ব্যাটারি অপটিমাইজেশন থেকে ‘সীমাহীন (Unrestricted)’ করে রাখুন।",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -196,7 +196,7 @@ fun PhoneControlScreen(viewModel: JeetMainViewModel) {
             Spacer(Modifier.height(8.dp))
             if (!accessibilityActive) {
                 Text(
-                    "নিরাপদ গ্লোবাল নেভিগেশন (পিছনে, হোম, রিসেন্ট অ্যাপ) ব্যবহারের জন্য Android Accessibility সেটিংস থেকে ‘মায়া ফোন অটোমেশন’ চালু করুন।",
+                    "নিরাপদ গ্লোবাল নেভিগেশন (পিছনে, হোম, রিসেন্ট অ্যাপ) ব্যবহারের জন্য Android Accessibility সেটিংস থেকে ‘মায়াবতী ফোন অটোমেশন’ চালু করুন।",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(8.dp))
@@ -321,7 +321,7 @@ fun FloatingAssistantScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("ভাসমান মায়া বাবল ও ওভারলে", "ফেসবুক, মেসেঞ্জার, ইউটিউব বা যেকোনো অ্যাপের উপর মায়ার সাথে কথা বলো")
+        SectionHeader("ভাসমান মায়াবতী বাবল ও ওভারলে", "ফেসবুক, মেসেঞ্জার, ইউটিউব বা যেকোনো অ্যাপের উপর মায়াবতীর সাথে কথা বলো")
 
         CyberGlassCard(accentColor = NeonCyan) {
             StatusPill(
@@ -330,7 +330,7 @@ fun FloatingAssistantScreen(viewModel: JeetMainViewModel) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "সুবিধা ও নিরাপত্তা: 'Display Over Other Apps' অনুমতি দিলে ফোনের পর্দায় মায়ার একটি সুন্দর গোল বাবল ভাসবে। ফেসবুক, মেসেঞ্জার, ইউটিউব, ক্রোম বা হোয়াটসঅ্যাপ ব্যবহার করার সময়ও বাবলে ট্যাপ করে বড় চ্যাট প্যানেল খুলে বাংলায় কথা বা টেক্সট করতে পারবে। ওভারলে অনুমতি কখনোই গোপনে অন্য অ্যাপ নিয়ন্ত্রণ করে না।",
+                "সুবিধা ও নিরাপত্তা: 'Display Over Other Apps' অনুমতি দিলে ফোনের পর্দায় মায়াবতীর একটি সুন্দর গোল বাবল ভাসবে। ফেসবুক, মেসেঞ্জার, ইউটিউব, ক্রোম বা হোয়াটসঅ্যাপ ব্যবহার করার সময়ও বাবলে ট্যাপ করে বড় চ্যাট প্যানেল খুলে বাংলায় কথা বা টেক্সট করতে পারবে। ওভারলে অনুমতি কখনোই গোপনে অন্য অ্যাপ নিয়ন্ত্রণ করে না।",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -396,7 +396,7 @@ fun SmsAndCommsScreen(viewModel: JeetMainViewModel) {
             onDismissRequest = { showConfirmSms = false },
             title = { Text("এসএমএস পাঠানোর আগে যাচাই") },
             text = {
-                Text("প্রাপক: $phoneTarget\n\nবার্তা:\n$smsBody\n\nমায়া তোমার ফোনের এসএমএস অ্যাপ খুলে দেবে যাতে তুমি দেখে নিজে পাঠাতে পারো। মায়া কখনো গোপনে এসএমএস পাঠায় না।")
+                Text("প্রাপক: $phoneTarget\n\nবার্তা:\n$smsBody\n\nমায়াবতী তোমার ফোনের এসএমএস অ্যাপ খুলে দেবে যাতে তুমি দেখে নিজে পাঠাতে পারো। মায়াবতী কখনো গোপনে এসএমএস পাঠায় না।")
             },
             confirmButton = {
                 Button(onClick = {
@@ -580,7 +580,7 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
         CyberGlassCard(accentColor = NeonGreen) {
             SectionHeader(
                 title = "ইনকামিং কল বাংলা ঘোষণা",
-                subtitle = "মায়া কখনো কল রেকর্ড করে না এবং অনুমতি ছাড়া কল ধরে না বা কাটে না",
+                subtitle = "মায়াবতী কখনো কল রেকর্ড করে না এবং অনুমতি ছাড়া কল ধরে না বা কাটে না",
                 badge = if (settings.callAnnouncementEnabled && !settings.callAnnouncementMuted) "চালু" else "বন্ধ",
                 badgeColor = if (settings.callAnnouncementEnabled && !settings.callAnnouncementMuted) NeonGreen else CyberAmber
             )
@@ -590,7 +590,7 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("ইনকামিং কল হলে মায়া কলারের নাম বলবে", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text("ইনকামিং কল হলে মায়াবতী কলারের নাম বলবে", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = settings.callAnnouncementEnabled, onCheckedChange = { viewModel.setCallAnnouncementEnabled(it) })
             }
             Row(
@@ -669,7 +669,7 @@ fun NotificationsScreen(viewModel: JeetMainViewModel) {
                     FilledTonalButton(onClick = { viewModel.readNotificationAloud(n) }) {
                         Icon(Icons.Default.NotificationsActive, contentDescription = "বাংলায় পড়ে শোনান")
                         Spacer(Modifier.width(6.dp))
-                        Text("মায়ার কণ্ঠে শুনুন")
+                        Text("মায়াবতীর কণ্ঠে শুনুন")
                     }
                 }
             }

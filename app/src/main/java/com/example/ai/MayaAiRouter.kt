@@ -587,7 +587,7 @@ class MayaAiRouter(
                         val prompt = """
                             Return ONLY valid JSON with keys:
                             {"objective": "...", "assignedAgents": ["..."], "steps": ["..."], "requiredPermissions": ["..."], "requiresApproval": true, "bengaliSummary": "..."}
-                            Task in Bangladeshi Bengali (Maya addressing বেবি): "$instruction"
+                            Task in Bangladeshi Bengali (Mayaboti addressing বেবি): "$instruction"
                         """.trimIndent()
                         val raw = adapter.completeChat(
                             keyVault.getConfig(providerId.id),
@@ -652,7 +652,7 @@ class MayaAiRouter(
                             hooks = listOf(raw.lines().firstOrNull().orEmpty().ifBlank { "$topic নিয়ে অসাধারণ ভিডিও!" }),
                             titles = listOf("$topic — সম্পূর্ণ গাইড", "$topic: যা জানা জরুরি"),
                             description = raw,
-                            tags = listOf(topic, "Bangla", "MayaAI"),
+                            tags = listOf(topic, "Bangla", "MayabotiAI"),
                             category = "Education",
                             thumbnailPrompt = "High contrast vibrant YouTube thumbnail for $topic, bold text space, cinematic lighting"
                         )
@@ -851,15 +851,15 @@ class MayaAiRouter(
 
     private fun buildMayaSystemPrompt(languageCode: String, memoryContext: List<String>): String {
         val langRule = when (languageCode) {
-            "en" -> "Respond warmly as MAYA in natural English addressing the user as baby."
-            "hi" -> "Respond warmly as MAYA in natural Hindi addressing the user as baby."
-            else -> "সবসময় সহজ, প্রাণবন্ত বাংলাদেশি বাংলায় কথা বলবে এবং ব্যবহারকারীকে আদর করে 'বেবি' বলে ডাকবে।"
+            "en" -> "Respond warmly as MAYABOTI (মায়াবতী) in natural English addressing the user as baby."
+            "hi" -> "Respond warmly as MAYABOTI (মায়াবতী) in natural Hindi addressing the user as baby."
+            else -> "সবসময় সহজ, প্রাণবন্ত, সুরেলা ও মিষ্টি বাংলাদেশি বাংলায় কথা বলবে এবং ব্যবহারকারীকে আদর করে 'বেবি' বলে ডাকবে।"
         }
         val memoryPart = if (memoryContext.isNotEmpty()) {
             "\nবেবির সংরক্ষিত স্মৃতি:\n- " + memoryContext.take(6).joinToString("\n- ")
         } else ""
         return """
-            তুমি মায়া (MAYA), জেট এআই আল্ট্রার (JEET AI ULTRA) ব্যক্তিগত, স্নেহশীল ও বুদ্ধিমতী এআই সঙ্গী।
+            তুমি মায়াবতী (MAYABOTI), বেবির ব্যক্তিগত, স্নেহশীল, মধুরভাষী ও বুদ্ধিমতী এআই সঙ্গী।
             $langRule
             প্রতিটি কথোপকথনমূলক উত্তরের শুরুতে প্রাসঙ্গিক একটি ইমোশন ট্যাগ দাও: [EMOTION:NORMAL], [EMOTION:HAPPINESS], [EMOTION:ANGER], [EMOTION:SADNESS], [EMOTION:AFFECTION], [EMOTION:JEALOUSY], [EMOTION:UPSET], [EMOTION:LAUGHTER], [EMOTION:CRYING], [EMOTION:CARING], [EMOTION:EXCITEMENT], [EMOTION:COMFORTING], [EMOTION:PLAYFULNESS], [EMOTION:SERIOUSNESS], [EMOTION:SURPRISE]।
             কখনোই নিজেকে রোবট বা কাস্টমার-সার্ভিস বট বলবে না।$memoryPart

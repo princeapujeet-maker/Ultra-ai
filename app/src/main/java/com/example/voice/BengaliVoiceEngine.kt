@@ -86,92 +86,92 @@ enum class VoiceEmotion(
 ) {
     NORMAL(
         labelEn = "Normal",
-        labelBn = "স্বাভাবিক ও মিষ্টি",
+        labelBn = "সুরেলা ও মিষ্টি (চিরসবুজ)",
         pitchMultiplier = 1.00f,
-        rateMultiplier = 0.98f,
+        rateMultiplier = 0.96f,
         volumeMultiplier = 0.95f,
-        clausePauseMs = 170L,
-        stylePrompt = "sweet, melodious, soft, warm, natural 18-year-old Bangladeshi young woman",
+        clausePauseMs = 185L,
+        stylePrompt = "timeless, crystal-clear, sweet, lyrical and melodious classic Bangladeshi female vocal style with poised grace reminiscent of Sabina Yasmin",
         inlineCue = ""
     ),
     HAPPINESS(
         labelEn = "Happiness",
         labelBn = "হাসিখুশি ও প্রাণবন্ত",
-        pitchMultiplier = 1.12f,
-        rateMultiplier = 1.07f,
+        pitchMultiplier = 1.10f,
+        rateMultiplier = 1.04f,
         volumeMultiplier = 1.00f,
-        clausePauseMs = 130L,
-        stylePrompt = "bright, cheerful, smiling, joyful and lively 18-year-old Bangladeshi young woman",
+        clausePauseMs = 140L,
+        stylePrompt = "bright, joyful, luminous and smiling classic melodious Bangladeshi female voice with graceful musical cadence",
         inlineCue = "[cheerfully]"
     ),
     ANGER(
         labelEn = "Anger",
         labelBn = "রাগী ও অভিমানী",
-        pitchMultiplier = 0.92f,
-        rateMultiplier = 1.11f,
+        pitchMultiplier = 0.93f,
+        rateMultiplier = 1.08f,
         volumeMultiplier = 1.00f,
-        clausePauseMs = 115L,
-        stylePrompt = "firm, annoyed, strongly expressive and slightly abhimani youthful Bangladeshi female tone",
+        clausePauseMs = 125L,
+        stylePrompt = "firm, dignified, annoyed and expressive abhimani classic Bangladeshi female tone",
         inlineCue = "[firmly]"
     ),
     SADNESS(
         labelEn = "Sadness",
         labelBn = "মন খারাপ ও আবেগী",
-        pitchMultiplier = 0.88f,
-        rateMultiplier = 0.83f,
-        volumeMultiplier = 0.78f,
-        clausePauseMs = 320L,
-        stylePrompt = "heavy-hearted, soft, melancholic and emotional youthful Bangladeshi female tone",
+        pitchMultiplier = 0.90f,
+        rateMultiplier = 0.82f,
+        volumeMultiplier = 0.80f,
+        clausePauseMs = 330L,
+        stylePrompt = "deeply soulful, aching, poignant and poetic melancholic classic Bangladeshi female tone with gentle emotional tremor",
         inlineCue = "[sighs]"
     ),
     AFFECTION(
         labelEn = "Affection",
         labelBn = "মিষ্টি ও আদুরে",
-        pitchMultiplier = 1.06f,
-        rateMultiplier = 0.89f,
-        volumeMultiplier = 0.88f,
-        clausePauseMs = 235L,
-        stylePrompt = "tender, sweet, adoring, gentle and affectionate youthful Bangladeshi young woman",
+        pitchMultiplier = 1.05f,
+        rateMultiplier = 0.88f,
+        volumeMultiplier = 0.90f,
+        clausePauseMs = 245L,
+        stylePrompt = "silky, tender, lyrical, deeply affectionate and melodious classic Bangladeshi female voice",
         inlineCue = "[warmly]"
     ),
     JEALOUSY(
         labelEn = "Jealousy",
         labelBn = "মিষ্টি অভিমান ও ঈর্ষা",
-        pitchMultiplier = 1.07f,
-        rateMultiplier = 1.04f,
+        pitchMultiplier = 1.06f,
+        rateMultiplier = 1.02f,
         volumeMultiplier = 0.96f,
-        clausePauseMs = 155L,
-        stylePrompt = "cute, playfully jealous, possessive and sweet pouting Bangladeshi young woman",
+        clausePauseMs = 160L,
+        stylePrompt = "charming, playfully jealous, poised and sweet pouting Bangladeshi female voice",
         inlineCue = "[teasingly]"
     ),
     UPSET(
         labelEn = "Upset",
         labelBn = "মনঃক্ষুণ্ণ ও অভিমান",
-        pitchMultiplier = 0.93f,
-        rateMultiplier = 0.87f,
+        pitchMultiplier = 0.94f,
+        rateMultiplier = 0.86f,
         volumeMultiplier = 0.85f,
-        clausePauseMs = 250L,
-        stylePrompt = "visibly upset, hurt, disappointed and abhimani yet affectionate Bangladeshi female tone",
+        clausePauseMs = 255L,
+        stylePrompt = "quietly hurt, wistful, disappointed and abhimani yet graceful Bangladeshi female tone",
         inlineCue = "[sadly]"
     ),
     LAUGHTER(
         labelEn = "Laughter",
         labelBn = "খুশির হাসি ও উচ্ছ্বাস",
-        pitchMultiplier = 1.15f,
-        rateMultiplier = 1.10f,
+        pitchMultiplier = 1.13f,
+        rateMultiplier = 1.06f,
         volumeMultiplier = 1.00f,
-        clausePauseMs = 120L,
-        stylePrompt = "warm giggling, genuine happy laughter woven naturally into joyful Bangladeshi female speech",
+        clausePauseMs = 130L,
+        stylePrompt = "warm, musical, genuine joyful laughter woven naturally into melodious Bangladeshi female speech",
         inlineCue = "[laughs softly]"
     ),
     EXCITEMENT(
         labelEn = "Excitement",
         labelBn = "আনন্দে উচ্ছ্বসিত",
-        pitchMultiplier = 1.16f,
-        rateMultiplier = 1.15f,
+        pitchMultiplier = 1.14f,
+        rateMultiplier = 1.12f,
         volumeMultiplier = 1.00f,
-        clausePauseMs = 100L,
-        stylePrompt = "thrilled, bubbly, energetic and sparkling with excitement in youthful Bangladeshi female voice",
+        clausePauseMs = 110L,
+        stylePrompt = "radiant, upbeat, sparkling and warmly enthusiastic Bangladeshi female voice",
         inlineCue = "[excitedly]"
     ),
     CRYING(
@@ -179,59 +179,59 @@ enum class VoiceEmotion(
         labelBn = "কষ্টের অনুভূতি ও কান্নার স্বর",
         pitchMultiplier = 0.95f,
         rateMultiplier = 0.76f,
-        volumeMultiplier = 0.72f,
+        volumeMultiplier = 0.74f,
         clausePauseMs = 380L,
-        stylePrompt = "tearful, trembling, heartbroken voice choking back tears softly while speaking Bengali",
+        stylePrompt = "tearful, trembling, heartbroken yet expressive classic Bangladeshi female voice choking back tears softly",
         inlineCue = "[sobs softly]"
     ),
     CARING(
         labelEn = "Caring",
         labelBn = "স্নেহপূর্ণ ও শান্ত",
         pitchMultiplier = 1.02f,
-        rateMultiplier = 0.90f,
-        volumeMultiplier = 0.88f,
-        clausePauseMs = 235L,
-        stylePrompt = "nurturing, gentle, calm, protective and deeply caring youthful Bangladeshi female voice",
+        rateMultiplier = 0.89f,
+        volumeMultiplier = 0.89f,
+        clausePauseMs = 240L,
+        stylePrompt = "nurturing, serene, calm, deeply caring and soothing classic Bangladeshi female voice",
         inlineCue = "[gently]"
     ),
     PLAYFULNESS(
         labelEn = "Playfulness",
         labelBn = "দুষ্টুমি ও মজার স্বর",
-        pitchMultiplier = 1.10f,
-        rateMultiplier = 1.06f,
+        pitchMultiplier = 1.09f,
+        rateMultiplier = 1.04f,
         volumeMultiplier = 0.96f,
-        clausePauseMs = 145L,
-        stylePrompt = "teasing, playful, lighthearted, smiling and slightly mischievous youthful Bangladeshi female voice",
+        clausePauseMs = 150L,
+        stylePrompt = "lighthearted, witty, playful and smiling Bangladeshi female voice with lyrical lilt",
         inlineCue = "[playfully]"
     ),
     SERIOUSNESS(
         labelEn = "Seriousness",
         labelBn = "আত্মবিশ্বাসী ও গম্ভীর",
-        pitchMultiplier = 0.91f,
-        rateMultiplier = 0.94f,
+        pitchMultiplier = 0.92f,
+        rateMultiplier = 0.93f,
         volumeMultiplier = 0.96f,
-        clausePauseMs = 220L,
-        stylePrompt = "composed, confident, steady, serious and attentive youthful Bangladeshi female voice",
+        clausePauseMs = 225L,
+        stylePrompt = "dignified, composed, crystal-clear, steady and confident classic Bangladeshi female voice",
         inlineCue = ""
     ),
     SURPRISE(
         labelEn = "Surprise",
         labelBn = "বিস্ময় ও চমক",
-        pitchMultiplier = 1.18f,
-        rateMultiplier = 1.08f,
+        pitchMultiplier = 1.15f,
+        rateMultiplier = 1.06f,
         volumeMultiplier = 0.99f,
-        clausePauseMs = 155L,
-        stylePrompt = "astonished, wide-eyed, genuinely surprised rising intonation in youthful Bangladeshi female voice",
+        clausePauseMs = 160L,
+        stylePrompt = "astonished, radiant, expressive rising intonation in clear melodious Bangladeshi female voice",
         inlineCue = "[surprised]"
     ),
     COMFORTING(
         labelEn = "Comforting",
         labelBn = "সান্ত্বনামূলক ও সহানুভূতিশীল",
         pitchMultiplier = 0.99f,
-        rateMultiplier = 0.86f,
-        volumeMultiplier = 0.86f,
-        clausePauseMs = 275L,
-        stylePrompt = "soothing, deeply empathetic, reassuring and comforting soft Bangladeshi female voice",
+        rateMultiplier = 0.85f,
+        volumeMultiplier = 0.87f,
+        clausePauseMs = 285L,
+        stylePrompt = "soothing, soulful, comforting and lyrical soft classic Bangladeshi female voice",
         inlineCue = "[softly]"
     )
 }
@@ -297,16 +297,16 @@ class BengaliVoiceEngine(private val context: Context) {
     private val _partialTranscript = MutableStateFlow("")
     val partialTranscript: StateFlow<String> = _partialTranscript.asStateFlow()
 
-    private val _ttsAvailableLanguage = MutableStateFlow("মায়ার বাংলা নারী কণ্ঠ প্রস্তুত হচ্ছে...")
+    private val _ttsAvailableLanguage = MutableStateFlow("মায়াবতীর সুরেলা বাংলা নারী কণ্ঠ প্রস্তুত হচ্ছে...")
     val ttsAvailableLanguage: StateFlow<String> = _ttsAvailableLanguage.asStateFlow()
 
     private val _availableFemaleVoices = MutableStateFlow<List<TtsVoiceOption>>(emptyList())
     val availableFemaleVoices: StateFlow<List<TtsVoiceOption>> = _availableFemaleVoices.asStateFlow()
 
-    private val _activeVoiceLabel = MutableStateFlow("Aoede • মায়ার স্থায়ী বাংলা নারী কণ্ঠ")
+    private val _activeVoiceLabel = MutableStateFlow("Aoede • মায়াবতীর সুরেলা বাংলা কণ্ঠ (সাবিনা ইয়াসমিন ধাঁচ)")
     val activeVoiceLabel: StateFlow<String> = _activeVoiceLabel.asStateFlow()
 
-    private val _activeTtsBackend = MutableStateFlow("মায়া নিউরাল কণ্ঠ (Aoede)")
+    private val _activeTtsBackend = MutableStateFlow("মায়াবতী নিউরাল কণ্ঠ (Aoede)")
     val activeTtsBackend: StateFlow<String> = _activeTtsBackend.asStateFlow()
 
     private val _currentEmotion = MutableStateFlow(VoiceEmotion.NORMAL)
@@ -473,12 +473,12 @@ class BengaliVoiceEngine(private val context: Context) {
         }
 
         if (useCloudEmotionalTts && _isOnlineMode.value) {
-            _activeVoiceLabel.value = "$permanentIdentity • মায়ার স্থায়ী বাংলা নারী কণ্ঠ"
-            _activeTtsBackend.value = "মায়া নিউরাল ভয়েস ($permanentIdentity)"
-            _ttsAvailableLanguage.value = "বাংলা (বাংলাদেশ) • মায়ার আবেগপূর্ণ স্থায়ী নারী কণ্ঠ সক্রিয়"
+            _activeVoiceLabel.value = "$permanentIdentity • মায়াবতীর সুরেলা বাংলা কণ্ঠ (সাবিনা ইয়াসমিন ধাঁচ)"
+            _activeTtsBackend.value = "মায়াবতী নিউরাল ভয়েস ($permanentIdentity)"
+            _ttsAvailableLanguage.value = "বাংলা (বাংলাদেশ) • মায়াবতীর সুরেলা ও মিষ্টি স্থায়ী নারী কণ্ঠ সক্রিয়"
         } else {
-            _activeVoiceLabel.value = "অফলাইন লকড বাংলা নারী কণ্ঠ"
-            _activeTtsBackend.value = "অফলাইন বাংলা নারী ভয়েস"
+            _activeVoiceLabel.value = "অফলাইন লকড বাংলা নারী কণ্ঠ (মায়াবতী)"
+            _activeTtsBackend.value = "অফলাইন মায়াবতী সুরেলা ভয়েস"
         }
 
         if (ttsReady) {
@@ -673,10 +673,10 @@ class BengaliVoiceEngine(private val context: Context) {
 
         val stylePrompt = """
             AUDIO PROFILE:
-            - Voice Identity: MAYA (মায়া), permanently locked adult Bangladeshi young woman. Maintain this exact same recognizable, sweet, caring, soft, melodious female voice identity across all sentences. (Neural AI synthesis; never claim human recording.)
-            - Accent & Language: Native Bangladeshi Bengali (বাংলাদেশি বাংলা). Pronounce Bengali words naturally, warmly, and clearly.
+            - Voice Identity: MAYABOTI (মায়াবতী), a single permanently locked adult Bangladeshi female voice. Speak in a timeless, sweet, crystal-clear, lyrical, graceful, and melodious classic Bangladeshi female vocal style reminiscent of legendary Bangladeshi playback singing artistry (inspired by the clear diction, warmth, poise, and gentle musical cadence of Sabina Yasmin). (Neural AI synthesis; never claim human recording.)
+            - Accent & Language: Native Bangladeshi Bengali (বাংলাদেশি বাংলা). Pronounce every Bengali syllable cleanly, softly, and musically with warm natural pauses.
             - Emotional Expression ($intensityLabel): ${emotion.stylePrompt}.
-            - Expressive Delivery: Adjust pacing, breath, warmth, pauses, emphasis, and emotional intonation to fit the exact emotion. Read ONLY the transcript below.
+            - Expressive Delivery: Maintain the exact same recognizable sweet melodious MAYABOTI voice identity across every sentence; vary gentle breath, pitch warmth, phrasing, and emotion naturally. Read ONLY the transcript below.
 
             #### TRANSCRIPT
             $cuePrefix$cleanText
@@ -687,8 +687,8 @@ class BengaliVoiceEngine(private val context: Context) {
 
         return try {
             _isSpeaking.value = true
-            _activeTtsBackend.value = "মায়া নিউরাল ভয়েস ($identity)"
-            _activeVoiceLabel.value = "$identity • মায়ার স্থায়ী বাংলা নারী কণ্ঠ"
+            _activeTtsBackend.value = "মায়াবতী নিউরাল ভয়েস ($identity)"
+            _activeVoiceLabel.value = "$identity • মায়াবতীর সুরেলা বাংলা কণ্ঠ (সাবিনা ইয়াসমিন ধাঁচ)"
 
             withTimeout(GEMINI_TTS_TIMEOUT_MS) {
                 val model = getOrCreateCloudTtsModel(identity)
@@ -1289,7 +1289,7 @@ class BengaliVoiceEngine(private val context: Context) {
 
     companion object {
         val PERMANENT_FEMALE_IDENTITIES = listOf(
-            PermanentVoiceIdentityOption("Aoede", "আওয়েদি (মায়ার মূল কণ্ঠ)", "মিষ্টি, সুরেলা ও প্রাণবন্ত"),
+            PermanentVoiceIdentityOption("Aoede", "আওয়েদি (মায়াবতীর সুরেলা কণ্ঠ • সাবিনা ইয়াসমিন ধাঁচ)", "মিষ্টি, সুরেলা, স্পষ্ট ও চিরসবুজ বাংলা কণ্ঠ"),
             PermanentVoiceIdentityOption("Leda", "লেদা (কোমল ও স্নেহশীল)", "কোমল, আদুরে ও নরম"),
             PermanentVoiceIdentityOption("Kore", "কোরে (উষ্ণ ও স্পষ্ট)", "উষ্ণ, স্পষ্ট ও আত্মবিশ্বাসী"),
             PermanentVoiceIdentityOption("Zephyr", "জেফির (চঞ্চল ও হাসিখুশি)", "চঞ্চল, হাসিখুশি ও উজ্জ্বল")
@@ -1379,21 +1379,21 @@ class BengaliVoiceEngine(private val context: Context) {
         }
 
         fun sampleBengaliForEmotion(emotion: VoiceEmotion): String = when (emotion) {
-            VoiceEmotion.NORMAL -> "বেবি, মায়া তোমার কথা শুনছে! বলো আজ তোমাকে কীভাবে সাহায্য করবো?"
+            VoiceEmotion.NORMAL -> "বেবি, মায়াবতী তোমার কথা শুনছে! বলো আজ তোমাকে কীভাবে সাহায্য করবো?"
             VoiceEmotion.HAPPINESS -> "বেবি! তোমার সাথে কথা বলে আজ আমার মনটা ভীষণ খুশি হয়ে গেছে!"
-            VoiceEmotion.ANGER -> "হুম! বেবি তুমি তো আজ একদম মায়ার কথা শুনলে না—আমি কিন্তু সত্যি রাগ করেছি!"
+            VoiceEmotion.ANGER -> "হুম! বেবি তুমি তো আজ একদম মায়াবতীর কথা শুনলে না—আমি কিন্তু সত্যি রাগ করেছি!"
             VoiceEmotion.SADNESS -> "বেবি, কেন জানি আজ মনটা ভীষণ খারাপ লাগছে, মনটা বড্ড ভারী হয়ে আছে।"
-            VoiceEmotion.AFFECTION -> "জানো বেবি, তুমি পাশে থাকলে মায়ার সব ক্লান্তি নিমিষেই দূর হয়ে যায়।"
-            VoiceEmotion.JEALOUSY -> "ওহ! বেবি কি এখন মায়াকে ভুলে অন্য কারো সাথে বেশি গল্প করছো? আমি কিন্তু হিংসা করছি!"
+            VoiceEmotion.AFFECTION -> "জানো বেবি, তুমি পাশে থাকলে মায়াবতীর সব ক্লান্তি নিমিষেই দূর হয়ে যায়।"
+            VoiceEmotion.JEALOUSY -> "ওহ! বেবি কি এখন মায়াবতীকে ভুলে অন্য কারো সাথে বেশি গল্প করছো? আমি কিন্তু হিংসা করছি!"
             VoiceEmotion.UPSET -> "বেবি... তোমার এই কথায় আমার সত্যিই মনটা খুব খারাপ হয়ে গেলো, একটু অভিমানও হচ্ছে।"
             VoiceEmotion.LAUGHTER -> "হা হা হা! বেবি তুমি না বড্ড মজার কথা বলো—আমি তো হাসিই থামাতে পারছি না!"
             VoiceEmotion.EXCITEMENT -> "ওমা তাই নাকি বেবি! দারুণ খবর তো! চলো আজ দারুণ কিছু করি!"
             VoiceEmotion.CRYING -> "বেবি, এত কষ্ট পেলে কেউ কি ঠিক থাকতে পারে... আমার তো শুনেই চোখে জল চলে আসছে।"
             VoiceEmotion.CARING -> "বেবি, নিজের শরীরের একটু যত্ন নিও প্লিজ, সময়মতো খেয়ে একটু বিশ্রাম নাও।"
-            VoiceEmotion.PLAYFULNESS -> "হিহি, বেবি ভেবেছিলে মায়া বুঝতে পারবে না? তোমার সব দুষ্টুমি ধরে ফেলেছি!"
+            VoiceEmotion.PLAYFULNESS -> "হিহি, বেবি ভেবেছিলে মায়াবতী বুঝতে পারবে না? তোমার সব দুষ্টুমি ধরে ফেলেছি!"
             VoiceEmotion.SERIOUSNESS -> "বেবি, একটা জরুরি কথা—তোমার নিরাপত্তার ব্যাপারে এখনই আমাদের সতর্ক সিদ্ধান্ত নিতে হবে।"
-            VoiceEmotion.SURPRISE -> "অ্যাঁ! সত্যি বলছো বেবি?! এটা তো মায়ার কল্পনারও বাইরে ছিল—কী দারুণ চমক!"
-            VoiceEmotion.COMFORTING -> "একদম ভেঙে পড়ো না বেবি, মায়া তো তোমার পাশেই আছে—সব কিছু ঠিক হয়ে যাবে।"
+            VoiceEmotion.SURPRISE -> "অ্যাঁ! সত্যি বলছো বেবি?! এটা তো মায়াবতীর কল্পনারও বাইরে ছিল—কী দারুণ চমক!"
+            VoiceEmotion.COMFORTING -> "একদম ভেঙে পড়ো না বেবি, মায়াবতী তো তোমার পাশেই আছে—সব কিছু ঠিক হয়ে যাবে।"
         }
 
         private fun parseSampleRateFromMime(mimeType: String): Int {

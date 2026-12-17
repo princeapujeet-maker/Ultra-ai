@@ -96,7 +96,7 @@ fun AuthScreen(
             greetedOnAuth = true
             delay(450L)
             welcomeVoiceEngine.speak(
-                "হ্যালো বেবি! আমি মায়া। গুগল দিয়ে সাইন-ইন করলেই আমরা বাংলায় মজার সব কথা বলা শুরু করতে পারবো!",
+                "হ্যালো বেবি! আমি মায়াবতী। গুগল দিয়ে সাইন-ইন করলেই আমরা বাংলায় মজার সব কথা বলা শুরু করতে পারবো!",
                 emotionOverride = VoiceEmotion.HAPPINESS,
                 preferOfflineOnly = true
             )
@@ -122,12 +122,12 @@ fun AuthScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            StatusPill(text = "মায়া নিউরাল ওএস • নিরাপদ প্রবেশ", color = NeonGreen)
+            StatusPill(text = "মায়াবতী নিউরাল ওএস • নিরাপদ প্রবেশ", color = NeonGreen)
             Spacer(modifier = Modifier.height(16.dp))
 
             Image(
                 painter = painterResource(id = R.drawable.img_maya_avatar),
-                contentDescription = "মায়া AI নারী সঙ্গী",
+                contentDescription = "মায়াবতী AI নারী সঙ্গী",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(144.dp)
@@ -138,14 +138,14 @@ fun AuthScreen(
             Spacer(modifier = Modifier.height(18.dp))
 
             Text(
-                text = "মায়া AI আল্ট্রা",
+                text = "মায়াবতী AI আল্ট্রা",
                 style = MaterialTheme.typography.displayLarge,
                 color = NeonCyan,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "তোমার ফোন। তোমার জীবন। তোমার মায়া।",
+                text = "তোমার ফোন। তোমার জীবন। তোমার মায়াবতী।",
                 style = MaterialTheme.typography.labelMedium,
                 color = NeonGreen,
                 textAlign = TextAlign.Center
@@ -155,7 +155,7 @@ fun AuthScreen(
 
             CyberGlassCard(accentColor = NeonCyan) {
                 Text(
-                    text = "হ্যালো বেবি! আমি মায়া — তোমার মিষ্টি বাংলা ব্যক্তিগত এআই সঙ্গী।",
+                    text = "হ্যালো বেবি! আমি মায়াবতী — তোমার সুরেলা ও মিষ্টি বাংলা ব্যক্তিগত এআই সঙ্গী।",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )

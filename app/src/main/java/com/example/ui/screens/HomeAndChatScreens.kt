@@ -165,7 +165,7 @@ fun HomeDashboardScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // হিরো ব্যানার ও মায়া অবতার
+        // হিরো ব্যানার ও মায়াবতী অবতার
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -173,7 +173,7 @@ fun HomeDashboardScreen(
         ) {
             Image(
                 painter = painterResource(id = R.drawable.img_cyber_hero_banner_1797350341429),
-                contentDescription = "মায়া এআই ব্যাকড্রপ",
+                contentDescription = "মায়াবতী এআই ব্যাকড্রপ",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
             )
@@ -202,7 +202,7 @@ fun HomeDashboardScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "মায়া AI আল্ট্রা",
+                            text = "মায়াবতী AI আল্ট্রা",
                             style = MaterialTheme.typography.headlineLarge,
                             color = NeonCyan
                         )
@@ -256,14 +256,14 @@ fun HomeDashboardScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = "হ্যালো বেবি ($userDisplayName)! মায়া তোমার কথা শুনছে — বলো আজ কীভাবে সাহায্য করবো?",
+                    text = "হ্যালো বেবি ($userDisplayName)! মায়াবতী তোমার কথা শুনছে — বলো আজ কীভাবে সাহায্য করবো?",
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White
                 )
                 if (voiceServiceRunning) {
                     Spacer(Modifier.height(6.dp))
                     StatusPill(
-                        text = if (wakeWordListening) "২৪ ঘণ্টা সঙ্গী চালু • \"মায়া / বেবি\" শুনছে" else "২৪ ঘণ্টা সঙ্গী সার্ভিস চালু",
+                        text = if (wakeWordListening) "২৪ ঘণ্টা সঙ্গী চালু • \"মায়াবতী / বেবি\" শুনছে" else "২৪ ঘণ্টা সঙ্গী সার্ভিস চালু",
                         color = NeonGreen
                     )
                 }
@@ -292,7 +292,7 @@ fun HomeDashboardScreen(
                     ) {
                         Icon(Icons.Default.Mic, contentDescription = "ভয়েস চালু করুন")
                         Spacer(Modifier.width(6.dp))
-                        Text("মায়ার সাথে কথা বলুন")
+                        Text("মায়াবতীর সাথে কথা বলুন")
                     }
 
                     FilledTonalButton(
@@ -303,7 +303,7 @@ fun HomeDashboardScreen(
                     ) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = "চ্যাট খুলুন")
                         Spacer(Modifier.width(6.dp))
-                        Text("মায়া চ্যাট")
+                        Text("মায়াবতী চ্যাট")
                     }
 
                     if (isSpeaking) {
@@ -332,7 +332,7 @@ fun HomeDashboardScreen(
         }
 
         // দ্রুত কমান্ড শর্টকাট
-        SectionHeader("দ্রুত শর্টকাট", "এক ট্যাপে মায়ার সব সুবিধা খুলুন")
+        SectionHeader("দ্রুত শর্টকাট", "এক ট্যাপে মায়াবতীর সব সুবিধা খুলুন")
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -370,7 +370,7 @@ fun HomeDashboardScreen(
                     if (active.isEmpty()) {
                         EmptyCyberState(
                             "কোনো বাকি কাজ নেই",
-                            "বেবি, মায়াকে বাংলায় বলো অথবা দৈনিক প্ল্যানারে গিয়ে নতুন কাজ যোগ করো।"
+                            "বেবি, মায়াবতীকে বাংলায় বলো অথবা দৈনিক প্ল্যানারে গিয়ে নতুন কাজ যোগ করো।"
                         )
                     } else {
                         active.forEach { task ->
@@ -578,7 +578,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("মায়া এআই চ্যাট", style = MaterialTheme.typography.headlineMedium)
+                Text("মায়াবতী এআই চ্যাট", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     "${languageDisplayBadge(settings.languageCode)} • স্বয়ংক্রিয় নারী কণ্ঠ ও টেক্সট",
                     style = MaterialTheme.typography.bodySmall,
@@ -648,7 +648,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                     colors = ButtonDefaults.buttonColors(containerColor = CyberRed, contentColor = Color.White),
                     modifier = Modifier.height(34.dp)
                 ) {
-                    Icon(Icons.Default.Stop, contentDescription = "মায়ার কথা থামান", modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Stop, contentDescription = "মায়াবতীর কথা থামান", modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("থামুন", style = MaterialTheme.typography.labelSmall)
                 }
@@ -683,7 +683,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
 
         if (micState != MicLifecycleState.IDLE) {
             StatusPill(
-                text = if (isListening) "মায়া শুনছে... (${micState.labelBn})" else micState.labelBn,
+                text = if (isListening) "মায়াবতী শুনছে... (${micState.labelBn})" else micState.labelBn,
                 color = if (micState == MicLifecycleState.ERROR) CyberRed else NeonGreen,
                 modifier = Modifier.padding(vertical = 2.dp)
             )
@@ -720,8 +720,8 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             if (messages.isEmpty() && streamState !is ActionUiState.Streaming) {
                 item {
                     EmptyCyberState(
-                        title = "হ্যালো বেবি! মায়া তোমার কথা শুনছে",
-                        description = "বাংলায় কথা বলো বা লেখো — মায়া মিষ্টি নারী কণ্ঠে উত্তর দেবে এবং যেকোনো অ্যাপ বা কাজ অফলাইনেও সামলে নেবে।"
+                        title = "হ্যালো বেবি! মায়াবতী তোমার কথা শুনছে",
+                        description = "বাংলায় কথা বলো বা লেখো — মায়াবতী সুরেলা নারী কণ্ঠে উত্তর দেবে এবং যেকোনো অ্যাপ বা কাজ অফলাইনেও সামলে নেবে।"
                     )
                 }
             }
@@ -741,7 +741,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isUser) "তুমি (বেবি)" else "মায়া AI",
+                                text = if (isUser) "তুমি (বেবি)" else "মায়াবতী AI",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = if (isUser) NeonGreen else NeonCyan
                             )
@@ -772,7 +772,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                 val partial = (streamState as ActionUiState.Streaming).partial
                 item {
                     CyberGlassCard(accentColor = CyberPurple) {
-                        Text("মায়া লিখছে...", style = MaterialTheme.typography.labelSmall, color = CyberPurple)
+                        Text("মায়াবতী লিখছে...", style = MaterialTheme.typography.labelSmall, color = CyberPurple)
                         Spacer(Modifier.height(4.dp))
                         Text(partial, style = MaterialTheme.typography.bodyMedium)
                     }
@@ -782,7 +782,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(8.dp)) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("মায়া ভাবছে...", style = MaterialTheme.typography.bodySmall)
+                        Text("মায়াবতী ভাবছে...", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             } else if (streamState is ActionUiState.Error) {
@@ -834,7 +834,7 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             OutlinedTextField(
                 value = inputText,
                 onValueChange = { inputText = it },
-                placeholder = { Text("মায়াকে বাংলায় লিখো...") },
+                placeholder = { Text("মায়াবতীকে বাংলায় লিখো...") },
                 modifier = Modifier
                     .weight(1f)
                     .testTag("chat_input_field"),
@@ -956,8 +956,8 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SectionHeader(
-            title = "মায়া বাংলা ভয়েস কথোপকথন",
-            subtitle = "একই স্থায়ী মিষ্টি ১৮ বছর বয়সী বাংলাদেশি নারী কণ্ঠ ও ১৫টি আবেগ",
+            title = "মায়াবতী বাংলা ভয়েস কথোপকথন",
+            subtitle = "শিল্পী সাবিনা ইয়াসমিনের সুরেলা ধাঁচে ১৫টি আবেগ ও চিরসবুজ নারী কণ্ঠ",
             badge = languageDisplayBadge(settings.languageCode)
         )
 
@@ -980,7 +980,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 color = if (isOnline) NeonGreen else CyberAmber
             )
             if (wakeWordListening) {
-                StatusPill(text = "\"মায়া / বেবি\" ওয়েক-ওয়ার্ড চালু", color = NeonGreen)
+                StatusPill(text = "\"মায়াবতী / বেবি\" ওয়েক-ওয়ার্ড চালু", color = NeonGreen)
             }
             if (isOnline && (appCheck.health == AppCheckHealth.ERROR || appCheck.health == AppCheckHealth.INVALID_OR_UNREGISTERED)) {
                 StatusPill(text = "অ্যাপ চেক সতর্কতা", color = CyberRed)
@@ -1057,9 +1057,9 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                     .height(48.dp)
                     .testTag("stop_ai_speaking_button")
             ) {
-                Icon(Icons.Default.Stop, contentDescription = "মায়ার কথা থামান")
+                Icon(Icons.Default.Stop, contentDescription = "মায়াবতীর কথা থামান")
                 Spacer(Modifier.width(4.dp))
-                Text("মায়াকে থামান")
+                Text("মায়াবতীকে থামান")
             }
 
             FilledTonalButton(
@@ -1096,7 +1096,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 recentMsgs.forEach { msg ->
                     val isUser = msg.role == "user"
                     Text(
-                        text = if (isUser) "তুমি: ${msg.content}" else "মায়া: ${msg.content}",
+                        text = if (isUser) "তুমি: ${msg.content}" else "মায়াবতী: ${msg.content}",
                         style = if (isUser) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = if (isUser) NeonGreen else Color.White,
                         modifier = Modifier.padding(vertical = 3.dp)
@@ -1104,12 +1104,12 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 }
                 if (streamState is ActionUiState.Streaming) {
                     Text(
-                        text = "মায়া: ${(streamState as ActionUiState.Streaming).partial}",
+                        text = "মায়াবতী: ${(streamState as ActionUiState.Streaming).partial}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = CyberPurple
                     )
                 } else if (streamState is ActionUiState.Loading) {
-                    Text("মায়া চিন্তা করছে...", style = MaterialTheme.typography.bodySmall, color = CyberPurple)
+                    Text("মায়াবতী চিন্তা করছে...", style = MaterialTheme.typography.bodySmall, color = CyberPurple)
                 }
             }
         }
@@ -1129,7 +1129,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("দুই-তরফা সরাসরি কথোপকথন", style = MaterialTheme.typography.bodyMedium)
-                    Text("উত্তর শেষে মায়া স্বয়ংক্রিয়ভাবে আবার শুনবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("উত্তর শেষে মায়াবতী স্বয়ংক্রিয়ভাবে আবার শুনবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(
                     checked = twoWayActive,
@@ -1208,7 +1208,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             }
 
             Spacer(Modifier.height(10.dp))
-            Text("১৫টি আবেগ নির্বাচন (ট্যাপ করলে মায়া ওই আবেগে কথা বলবে):", style = MaterialTheme.typography.labelMedium, color = CyberPurple)
+            Text("১৫টি আবেগ নির্বাচন (ট্যাপ করলে মায়াবতী ওই আবেগে কথা বলবে):", style = MaterialTheme.typography.labelMedium, color = CyberPurple)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(
                     selected = settings.emotionMode == "AUTO",
@@ -1283,7 +1283,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("২৪ ঘণ্টা ব্যাকগ্রাউন্ড সঙ্গী সার্ভিস", style = MaterialTheme.typography.bodySmall)
-                    Text("অন্য অ্যাপের মধ্যেও মায়া সক্রিয় থাকবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("অন্য অ্যাপের মধ্যেও মায়াবতী সক্রিয় থাকবে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(
                     checked = voiceServiceActive,
@@ -1308,7 +1308,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("ওয়েক-ওয়ার্ড শোনা (\"মায়া\" / \"বেবি\")", style = MaterialTheme.typography.bodySmall)
+                    Text("ওয়েক-ওয়ার্ড শোনা (\"মায়াবতী\" / \"বেবি\")", style = MaterialTheme.typography.bodySmall)
                     Text("অফলাইন ও অনলাইনে সম্মতি সাপেক্ষে কাজ করে", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(
@@ -1349,7 +1349,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
 
         // কাস্টম ভয়েস কমান্ড
         CyberGlassCard(accentColor = CyberPurple) {
-            SectionHeader("কাস্টম ভয়েস কমান্ড", "মায়াকে নির্দিষ্ট কথার শর্টকাট শেখাও")
+            SectionHeader("কাস্টম ভয়েস কমান্ড", "মায়াবতীকে নির্দিষ্ট কথার শর্টকাট শেখাও")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = phraseInput,
@@ -1361,7 +1361,7 @@ fun VoiceAssistantScreen(viewModel: JeetMainViewModel) {
             OutlinedTextField(
                 value = payloadInput,
                 onValueChange = { payloadInput = it },
-                label = { Text("মায়া কী করবে বা বলবে") },
+                label = { Text("মায়াবতী কী করবে বা বলবে") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
@@ -1441,7 +1441,7 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
 
         CyberGlassCard(accentColor = if (screenSharing) NeonGreen else NeonCyan) {
             Text(
-                text = "নিরাপত্তা নীতি: মায়া কখনো গোপনে তোমার স্ক্রিন রেকর্ড করে না। তুমি অনুমতি দিলে এবং সম্মতি দিলেই কেবল বর্তমান স্ক্রিন বিশ্লেষণ করা হয়।",
+                text = "নিরাপত্তা নীতি: মায়াবতী কখনো গোপনে তোমার স্ক্রিন রেকর্ড করে না। তুমি অনুমতি দিলে এবং সম্মতি দিলেই কেবল বর্তমান স্ক্রিন বিশ্লেষণ করা হয়।",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1487,7 +1487,7 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
                         onCheckedChange = { viewModel.setScreenUploadConsent(it) }
                     )
                     Text(
-                        "আমার প্রশ্নের উত্তর দিতে এই স্ক্রিনের ছবি মায়াকে বিশ্লেষণের জন্য পাঠাতে সম্মতি দিচ্ছি",
+                        "আমার প্রশ্নের উত্তর দিতে এই স্ক্রিনের ছবি মায়াবতীকে বিশ্লেষণের জন্য পাঠাতে সম্মতি দিচ্ছি",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
@@ -1516,7 +1516,7 @@ fun ScreenUnderstandingScreen(viewModel: JeetMainViewModel) {
         }
 
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("স্ক্রিন সম্পর্কে মায়াকে জিজ্ঞাসা করুন")
+            SectionHeader("স্ক্রিন সম্পর্কে মায়াবতীকে জিজ্ঞাসা করুন")
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(

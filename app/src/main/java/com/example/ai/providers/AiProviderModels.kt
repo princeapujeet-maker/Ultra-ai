@@ -61,12 +61,13 @@ enum class AiProviderId(
     ),
     OPENAI_CUSTOM(
         id = "openai_custom",
-        displayNameBn = "Custom OpenAI-Compatible",
+        displayNameBn = "OpenAI ChatGPT API",
         isImageProvider = false,
         defaultModelId = "gpt-4o-mini",
         defaultBaseUrl = "https://api.openai.com/v1",
         suggestedModels = listOf(
             "gpt-4o-mini",
+            "gpt-4o",
             "gpt-4.1-mini",
             "deepseek-chat",
             "mistral-large-latest"
@@ -74,7 +75,7 @@ enum class AiProviderId(
     ),
     LOCAL_QWEN(
         id = "local_qwen",
-        displayNameBn = "অফলাইন মায়া (Qwen3 1.7B)",
+        displayNameBn = "অফলাইন মায়াবতী (Qwen3 1.7B)",
         isImageProvider = false,
         defaultModelId = "Qwen3-1.7B-Q4_K_M",
         defaultBaseUrl = "",
@@ -109,7 +110,7 @@ enum class AiProviderId(
     ),
     OPENAI_IMAGE(
         id = "openai_image",
-        displayNameBn = "OpenAI-Compatible Image",
+        displayNameBn = "OpenAI GPT Image",
         isImageProvider = true,
         defaultModelId = "gpt-image-1",
         defaultBaseUrl = "https://api.openai.com/v1",

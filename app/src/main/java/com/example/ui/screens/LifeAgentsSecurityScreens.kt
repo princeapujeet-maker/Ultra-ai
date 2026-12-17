@@ -208,7 +208,7 @@ fun DailyPlannerScreen(viewModel: JeetMainViewModel) {
             }
             Spacer(Modifier.height(8.dp))
             Button(
-                onClick = { PhoneAutomationEngine.createAlarm(context, alarmHour, alarmMinute, "মায়া এআই অ্যালার্ম") },
+                onClick = { PhoneAutomationEngine.createAlarm(context, alarmHour, alarmMinute, "মায়াবতী এআই অ্যালার্ম") },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.AlarmAdd, contentDescription = null)
@@ -436,7 +436,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("মেমোরি, ফাইল ও ভিশন কেন্দ্র", "মায়ার দীর্ঘমেয়াদী স্মৃতি, লেখা পড়া (OCR) এবং স্মার্ট ক্লিপবোর্ড")
+        SectionHeader("মেমোরি, ফাইল ও ভিশন কেন্দ্র", "মায়াবতীর দীর্ঘমেয়াদী স্মৃতি, লেখা পড়া (OCR) এবং স্মার্ট ক্লিপবোর্ড")
 
         CyberGlassCard(accentColor = NeonCyan) {
             SectionHeader("ক্যামেরা ও ডকুমেন্ট ভিশন (OCR)")
@@ -468,7 +468,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                 Button(
                     onClick = { viewModel.analyzeBitmapVision(bmp, visionQuestion) },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("মায়া ভিশন দিয়ে বিশ্লেষণ করুন") }
+                ) { Text("মায়াবতী ভিশন দিয়ে বিশ্লেষণ করুন") }
             }
             when (val v = visionState) {
                 is ActionUiState.Loading -> CircularProgressIndicator(modifier = Modifier.padding(8.dp))
@@ -516,7 +516,7 @@ fun MemoryAndFilesScreen(viewModel: JeetMainViewModel) {
                     it.title.contains(search, ignoreCase = true) || it.content.contains(search, ignoreCase = true)
                 }
                 if (filtered.isEmpty()) {
-                    EmptyCyberState("এখনো কোনো স্মৃতি সেভ নেই", "পিন করা স্মৃতি মায়া সবসময় মনে রাখবে — অফলাইনেও দেখতে পারবে।")
+                    EmptyCyberState("এখনো কোনো স্মৃতি সেভ নেই", "পিন করা স্মৃতি মায়াবতী সবসময় মনে রাখবে — অফলাইনেও দেখতে পারবে।")
                 } else {
                     filtered.forEach { m ->
                         CyberGlassCard(accentColor = if (m.pinned) NeonGreen else NeonCyan) {
@@ -852,7 +852,7 @@ fun ResearchAndExtrasScreen(viewModel: JeetMainViewModel) {
                     onClick = { viewModel.runResearchQuery("[$utilityMode] $query") },
                     enabled = researchState !is ActionUiState.Loading && query.isNotBlank(),
                     modifier = Modifier.weight(1f)
-                ) { Text("মায়াকে জিজ্ঞাসা করুন") }
+                ) { Text("মায়াবতীকে জিজ্ঞাসা করুন") }
                 OutlinedButton(
                     onClick = {
                         PhoneAutomationEngine.openUrl(context, "https://www.google.com/search?q=${android.net.Uri.encode(query)}")
@@ -919,7 +919,7 @@ fun SettingsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("সেটিংস ও পার্সোনালাইজেশন", "মায়ার বাংলা কণ্ঠ, ১৫টি আবেগ, ২৪ ঘণ্টা সঙ্গী ও App Check")
+        SectionHeader("সেটিংস ও পার্সোনালাইজেশন", "মায়াবতীর সুরেলা বাংলা কণ্ঠ, ১৫টি আবেগ, ২৪ ঘণ্টা সঙ্গী ও App Check")
 
         CyberGlassCard(accentColor = NeonCyan) {
             Row(
@@ -934,7 +934,7 @@ fun SettingsScreen(
                 Switch(checked = settings.darkTheme, onCheckedChange = { viewModel.setDarkTheme(it) })
             }
             Spacer(Modifier.height(10.dp))
-            Text("মায়ার মূল ভাষা (বাংলাদেশি বাংলা ডিফল্ট)", style = MaterialTheme.typography.labelMedium)
+            Text("মায়াবতীর মূল ভাষা (বাংলাদেশি বাংলা ডিফল্ট)", style = MaterialTheme.typography.labelMedium)
             Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("bn" to "বাংলা (BD)", "en" to "ইংরেজি", "hi" to "হিন্দি").forEach { (code, label) ->
@@ -969,7 +969,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("ওয়েক-ওয়ার্ড শোনা (\"মায়া\" / \"বেবি\")", style = MaterialTheme.typography.bodyMedium)
+                    Text("ওয়েক-ওয়ার্ড শোনা (\"মায়াবতী\" / \"বেবি\")", style = MaterialTheme.typography.bodyMedium)
                     Text("অ্যাপ ব্যাকগ্রাউন্ডে থাকলে ডাকে সাড়া দেওয়ার চেষ্টা করবে", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.wakeWordEnabled, onCheckedChange = { viewModel.setWakeWordEnabled(it) })
@@ -1014,7 +1014,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("অ্যাপে প্রবেশেই মিষ্টি শুভেচ্ছা বলবে", style = MaterialTheme.typography.bodyMedium)
-                    Text("অ্যাপ ওপেন করার সাথে সাথে মায়া বাংলায় কথা বলবে", style = MaterialTheme.typography.labelSmall)
+                    Text("অ্যাপ ওপেন করার সাথে সাথে মায়াবতী বাংলায় কথা বলবে", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.autoGreetOnLaunch, onCheckedChange = { viewModel.setAutoGreetOnLaunch(it) })
             }
@@ -1026,7 +1026,7 @@ fun SettingsScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("আবেগপূর্ণ ক্লাউড নারী কণ্ঠ (Gemini)", style = MaterialTheme.typography.bodyMedium)
-                    Text("একই স্থায়ী ১৮ বছরের নারী কণ্ঠে ১৫টি জীবন্ত আবেগ (অফলাইনে লোকাল কণ্ঠ)", style = MaterialTheme.typography.labelSmall)
+                    Text("শিল্পী সাবিনা ইয়াসমিনের সুরেলা ধাঁচে ১৫টি জীবন্ত আবেগ (অফলাইনে লোকাল কণ্ঠ)", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(checked = settings.useCloudEmotionalTts, onCheckedChange = { viewModel.setUseCloudEmotionalTts(it) })
             }
@@ -1048,7 +1048,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("মায়ার কণ্ঠ মিউট রাখুন", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text("মায়াবতীর কণ্ঠ মিউট রাখুন", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 Switch(checked = settings.voiceMuted, onCheckedChange = { viewModel.setVoiceMuted(it) })
             }
 

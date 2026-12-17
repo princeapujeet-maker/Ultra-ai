@@ -213,10 +213,10 @@ fun JeetAnimeAvatarOrb(
     }
 
     val stateLabel = when (orbState) {
-        CompanionOrbState.IDLE -> "মায়া প্রস্তুত"
-        CompanionOrbState.LISTENING -> "মায়া শুনছে"
-        CompanionOrbState.THINKING -> "মায়া ভাবছে"
-        CompanionOrbState.SPEAKING -> "মায়া বলছে • ${emotion.labelBn}"
+        CompanionOrbState.IDLE -> "মায়াবতী প্রস্তুত"
+        CompanionOrbState.LISTENING -> "মায়াবতী শুনছে"
+        CompanionOrbState.THINKING -> "মায়াবতী ভাবছে"
+        CompanionOrbState.SPEAKING -> "মায়াবতী বলছে • ${emotion.labelBn}"
         CompanionOrbState.WORKING -> "কাজ চলছে"
         CompanionOrbState.GENERATING_IMAGE -> "ছবি তৈরি হচ্ছে"
         CompanionOrbState.GENERATING_VIDEO -> "ভিডিও প্রসেস হচ্ছে"
@@ -283,7 +283,7 @@ fun JeetAnimeAvatarOrb(
 
             Image(
                 painter = painterResource(id = R.drawable.img_maya_avatar),
-                contentDescription = "মায়া AI নারী সঙ্গী অবতার",
+                contentDescription = "মায়াবতী AI নারী সঙ্গী অবতার",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(size)

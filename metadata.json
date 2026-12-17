@@ -1,6 +1,6 @@
 {
-  "name": "মায়া AI",
-  "description": "Bangladeshi Bengali personal female AI companion (Maya) with permanent expressive female voice, 24h companion & floating overlay, offline task router, phone automation, creative studio, YouTube management, cybersecurity, planner & finance.",
+  "name": "মায়াবতী AI",
+  "description": "Bangladeshi Bengali personal female AI companion (Mayaboti / মায়াবতী) with classic melodious Bangladeshi female voice inspired by Sabina Yasmin, 24h companion & floating overlay, multi-provider AI router, offline Qwen3-1.7B engine, phone automation, creative studio, YouTube management, cybersecurity, planner & finance.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

@@ -8,7 +8,7 @@ object CloudflareWorkerGuide {
             "Worker-এর Settings → Bindings → Add → Workers AI নির্বাচন করে Variable name দিন `AI`। চাইলে নিরাপত্তা বাড়াতে একটি `PROXY_SECRET` Environment Variable যোগ করুন।",
         "ধাপ ৩: নিচের কোডটি Deploy করুন" to
             "Worker-এর Edit Code এডিটরে গিয়ে নিচের JavaScript কোডটি পেস্ট করে Deploy বাটনে ক্লিক করুন।",
-        "ধাপ ৪: মায়া AI Settings-এ Worker URL বসান" to
+        "ধাপ ৪: মায়াবতী AI Settings-এ Worker URL বসান" to
             "প্রাপ্ত `https://<your-worker>.workers.dev` URL (এবং ঐচ্ছিক Worker Token) এখানে Cloudflare Worker URL ফিল্ডে দিয়ে Test চাপুন।"
     )
 
@@ -25,7 +25,7 @@ object CloudflareWorkerGuide {
               });
             }
             if (request.method !== "POST") {
-              return new Response("MAYA AI Cloudflare Worker Ready", { status: 200 });
+              return new Response("MAYABOTI AI Cloudflare Worker Ready", { status: 200 });
             }
             if (env.PROXY_SECRET) {
               const auth = request.headers.get("Authorization") || "";

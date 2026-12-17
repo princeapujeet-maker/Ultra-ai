@@ -123,7 +123,7 @@ data class NavItem(
 
 private val PrimaryDestinations = listOf(
     NavItem("home", "হোম", Icons.Default.Home),
-    NavItem("ai_chat", "মায়া চ্যাট", Icons.Default.AutoAwesome),
+    NavItem("ai_chat", "মায়াবতী চ্যাট", Icons.Default.AutoAwesome),
     NavItem("voice", "ভয়েস", Icons.Default.Mic),
     NavItem("image_studio", "ছবি AI", Icons.Default.Image),
     NavItem("youtube_studio", "ইউটিউব", Icons.Default.PlayCircle)
@@ -131,11 +131,11 @@ private val PrimaryDestinations = listOf(
 
 private val AllModuleDestinations = listOf(
     NavItem("home", "হোম ড্যাশবোর্ড", Icons.Default.Home),
-    NavItem("ai_chat", "মায়া এআই চ্যাট", Icons.Default.AutoAwesome),
-    NavItem("voice", "বাংলা ভয়েস সঙ্গী (মায়া)", Icons.Default.Mic),
+    NavItem("ai_chat", "মায়াবতী এআই চ্যাট", Icons.Default.AutoAwesome),
+    NavItem("voice", "বাংলা ভয়েস সঙ্গী (মায়াবতী)", Icons.Default.Mic),
     NavItem("screen_share", "স্ক্রিন বোঝা ও সহায়তা", Icons.Default.ScreenShare),
     NavItem("phone_control", "ফোন কন্ট্রোল সেন্টার", Icons.Default.PhoneAndroid),
-    NavItem("floating", "ভাসমান মায়া বাবল", Icons.Default.BubbleChart),
+    NavItem("floating", "ভাসমান মায়াবতী বাবল", Icons.Default.BubbleChart),
     NavItem("sms_comms", "এসএমএস ও যোগাযোগ", Icons.Default.Sms),
     NavItem("notifications", "নোটিফিকেশন ও কল ঘোষণা", Icons.Default.Notifications),
     NavItem("planner", "দৈনিক প্ল্যানার ও ক্যালেন্ডার", Icons.Default.CalendarMonth),
@@ -259,7 +259,7 @@ fun JeetMainShell(
                         .padding(12.dp)
                 ) {
                     Text(
-                        text = "মায়া AI আল্ট্রা",
+                        text = "মায়াবতী AI আল্ট্রা",
                         style = MaterialTheme.typography.headlineLarge,
                         color = NeonCyan,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -293,7 +293,7 @@ fun JeetMainShell(
                     TopAppBar(
                         title = {
                             Text(
-                                text = AllModuleDestinations.firstOrNull { it.route == currentRoute }?.label ?: "মায়া AI আল্ট্রা",
+                                text = AllModuleDestinations.firstOrNull { it.route == currentRoute }?.label ?: "মায়াবতী AI আল্ট্রা",
                                 style = MaterialTheme.typography.titleLarge
                             )
                         },
@@ -313,7 +313,7 @@ fun JeetMainShell(
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Filled.VolumeOff,
-                                        contentDescription = "মায়ার কথা থামান",
+                                        contentDescription = "মায়াবতীর কথা থামান",
                                         tint = CyberAmber
                                     )
                                 }

@@ -495,7 +495,7 @@ object MayaCompanionBridge {
                     }
                 }
                 is TaskRouteResult.PassToCloudAi -> {
-                    onReplyUpdate("মায়া ভাবছে...")
+                    onReplyUpdate("মায়াবতী ভাবছে...")
                     try {
                         var rawLatest = ""
                         var usedProviderId = ""
@@ -712,7 +712,7 @@ class FloatingCompanionService : Service() {
         }
 
         val label = TextView(this).apply {
-            text = " মায়া"
+            text = " মায়াবতী"
             setTextColor(Color.parseColor("#00F0FF"))
             textSize = 14f
         }
@@ -760,7 +760,7 @@ class FloatingCompanionService : Service() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val titleTv = TextView(this).apply {
-            text = "মায়া • কুইক অ্যাসিস্ট্যান্ট"
+            text = "মায়াবতী • কুইক অ্যাসিস্ট্যান্ট"
             setTextColor(Color.parseColor("#00F0FF"))
             textSize = 15f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -799,7 +799,7 @@ class FloatingCompanionService : Service() {
             }
         }
         val replyTv = TextView(this).apply {
-            text = "বেবি, মায়া তোমার কথা শুনছে! অন্য অ্যাপ ব্যবহার করতে করতেই এখানে কথা বলো বা মেসেজ লেখো।"
+            text = "বেবি, মায়াবতী তোমার কথা শুনছে! অন্য অ্যাপ ব্যবহার করতে করতেই এখানে কথা বলো বা মেসেজ লেখো।"
             setTextColor(Color.WHITE)
             textSize = 13.5f
         }
@@ -1015,7 +1015,7 @@ class FloatingCompanionService : Service() {
             onResult = { spoken ->
                 micButton?.text = "🎙 বলুন"
                 statusBadge?.text = if (MayaCompanionBridge.isOnline.value) "অনলাইন" else "অফলাইন"
-                replyView?.text = "তুমি: $spoken\n\nমায়া ভাবছে..."
+                replyView?.text = "তুমি: $spoken\n\nমায়াবতী ভাবছে..."
                 dispatchOverlayPrompt(spoken)
             },
             onError = { err ->
@@ -1050,7 +1050,7 @@ class FloatingCompanionService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, "মায়া ফ্লোটিং অ্যাসিস্ট্যান্ট", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(channelId, "মায়াবতী ফ্লোটিং অ্যাসিস্ট্যান্ট", NotificationManager.IMPORTANCE_LOW)
             )
         }
         val stopIntent = Intent(this, FloatingCompanionService::class.java).apply { action = ACTION_STOP }
@@ -1062,7 +1062,7 @@ class FloatingCompanionService : Service() {
         )
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.mipmap.ic_launcher_round)
-            .setContentTitle("মায়া এআই • ফ্লোটিং অ্যাসিস্ট্যান্ট চালু")
+            .setContentTitle("মায়াবতী এআই • ফ্লোটিং অ্যাসিস্ট্যান্ট চালু")
             .setContentText("যেকোনো অ্যাপের উপরে ট্যাপ করে কথা বলুন বা চ্যাট করুন")
             .setContentIntent(openPending)
             .addAction(0, "বন্ধ করুন", stopPending)
@@ -1132,7 +1132,7 @@ class VoiceCompanionService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, "মায়া ২৪ ঘণ্টা সঙ্গী সার্ভিস", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(channelId, "মায়াবতী ২৪ ঘণ্টা সঙ্গী সার্ভিস", NotificationManager.IMPORTANCE_LOW)
             )
         }
         val stopIntent = Intent(this, VoiceCompanionService::class.java).apply { action = ACTION_STOP }
@@ -1143,13 +1143,13 @@ class VoiceCompanionService : Service() {
             this, 21, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
         val statusText = if (wakeWordOn) {
-            "২৪ ঘণ্টা সক্রিয় • \"মায়া\" বা \"বেবি\" ওয়েক-ওয়ার্ড চালু আছে"
+            "২৪ ঘণ্টা সক্রিয় • \"মায়াবতী\" বা \"বেবি\" ওয়েক-ওয়ার্ড চালু আছে"
         } else {
             "২৪ ঘণ্টা সঙ্গী ও কল অ্যানাউন্সার সক্রিয় আছে"
         }
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.mipmap.ic_launcher_round)
-            .setContentTitle("মায়া (MAYA AI) • ২৪ ঘণ্টা সক্রিয়")
+            .setContentTitle("মায়াবতী AI • ২৪ ঘণ্টা সক্রিয়")
             .setContentText(statusText)
             .setContentIntent(openPending)
             .addAction(0, "সার্ভিস বন্ধ করুন", stopPending)
@@ -1233,10 +1233,14 @@ class VoiceCompanionService : Service() {
                         onResult = { heard ->
                             completed = true
                             val lower = heard.lowercase()
-                            val triggered = listOf("মায়া", "মায়া", "বেবি", "maya", "baby").any { it in lower }
+                            val triggered = listOf(
+                                "মায়াবতী", "মায়াবতী", "mayaboti",
+                                "বেবি", "baby",
+                                "মায়া", "মায়া", "maya"
+                            ).any { it in lower }
                             if (triggered) {
                                 val cleanedCommand = heard
-                                    .replace(Regex("(?i)(maya|baby|মায়া|মায়া|বেবি)[,।\\s]*"), "")
+                                    .replace(Regex("(?i)(mayaboti|maya|baby|মায়াবতী|মায়াবতী|মায়া|মায়া|বেবি)[,।\\s]*"), "")
                                     .trim()
                                 if (cleanedCommand.length >= 3) {
                                     MayaCompanionBridge.runOverlayQuery(
@@ -1246,7 +1250,7 @@ class VoiceCompanionService : Service() {
                                         onConfirmationRequested = {}
                                     )
                                 } else {
-                                    voice.speak("বেবি, মায়া তোমার কথা শুনছে! বলো কী করবো?", VoiceEmotion.HAPPINESS)
+                                    voice.speak("বেবি, মায়াবতী তোমার কথা শুনছে! বলো কী করবো?", VoiceEmotion.HAPPINESS)
                                 }
                             }
                         },
@@ -1363,7 +1367,7 @@ class ScreenCaptureService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(channelId, "মায়া স্ক্রিন শেয়ারিং", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(channelId, "মায়াবতী স্ক্রিন শেয়ারিং", NotificationManager.IMPORTANCE_LOW)
             )
         }
         val stopIntent = Intent(this, ScreenCaptureService::class.java).apply { action = ACTION_STOP }
@@ -1375,7 +1379,7 @@ class ScreenCaptureService : Service() {
         )
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.mipmap.ic_launcher_round)
-            .setContentTitle("মায়া এআই স্ক্রিন শেয়ারিং সক্রিয়")
+            .setContentTitle("মায়াবতী এআই স্ক্রিন শেয়ারিং সক্রিয়")
             .setContentText("শুধুমাত্র তোমার প্রশ্নের সময়ই স্ক্রিন বিশ্লেষণ করা হবে")
             .setContentIntent(openPending)
             .addAction(0, "শেয়ারিং বন্ধ করো", stopPending)

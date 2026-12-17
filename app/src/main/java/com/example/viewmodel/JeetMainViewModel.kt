@@ -375,7 +375,7 @@ class JeetMainViewModel(
             kotlinx.coroutines.delay(550L)
             val s = settings.value
             if (s.autoGreetOnLaunch && !s.voiceMuted && !s.quietHoursEnabled) {
-                val greeting = "হ্যালো বেবি! মায়া চলে এসেছে, তোমার কথাই শুনছিলাম। কেমন আছো আজ? বলো মায়া তোমাকে কীভাবে সাহায্য করবে?"
+                val greeting = "হ্যালো বেবি! মায়াবতী চলে এসেছে, তোমার কথাই শুনছিলাম। কেমন আছো আজ? বলো মায়াবতী তোমাকে কীভাবে সাহায্য করবে?"
                 val emotion = if (s.emotionMode == "AUTO") VoiceEmotion.HAPPINESS
                 else VoiceEmotion.entries.firstOrNull { it.name == s.emotionMode } ?: VoiceEmotion.HAPPINESS
                 voiceEngine.speak(greeting, emotionOverride = emotion)
@@ -630,7 +630,7 @@ class JeetMainViewModel(
                     }
                 } else {
                     _orbState.value = CompanionOrbState.ERROR
-                    _chatStreamingState.value = ActionUiState.Error("মায়ার কাছ থেকে কোনো উত্তর পাওয়া যায়নি।")
+                    _chatStreamingState.value = ActionUiState.Error("মায়াবতীর কাছ থেকে কোনো উত্তর পাওয়া যায়নি।")
                     _twoWayVoiceActive.value = false
                 }
             } catch (e: CancellationException) {

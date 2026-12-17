@@ -218,7 +218,7 @@ fun ImageStudioScreen(
                     ) {
                         CircularProgressIndicator()
                         Spacer(Modifier.height(10.dp))
-                        Text("মায়া ছবি তৈরি করছে... ৩০-৬০ সেকেন্ড লাগতে পারে বেবি।", style = MaterialTheme.typography.bodySmall)
+                        Text("মায়াবতী ছবি তৈরি করছে... ৩০-৬০ সেকেন্ড লাগতে পারে বেবি।", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -392,7 +392,7 @@ fun ImageEditorScreen(viewModel: JeetMainViewModel) {
                     if (aiEditState is ActionUiState.Loading) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
                         Spacer(Modifier.width(8.dp))
-                        Text("মায়া ছবি এডিট করছে...")
+                        Text("মায়াবতী ছবি এডিট করছে...")
                     } else {
                         Text("এআই দিয়ে এডিট করুন")
                     }
@@ -496,7 +496,7 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
             StatusPill(text = "বাহ্যিক ভিডিও জেনারেশন প্রোভাইডার তথ্য", color = CyberAmber)
             Spacer(Modifier.height(6.dp))
             Text(
-                "স্বয়ংক্রিয় এআই ভিডিও রেন্ডার করতে চাইলে একটি আলাদা ভিডিও এপিআই কনফিগার করতে হবে; তবে বাংলা স্ক্রিপ্ট, শট প্ল্যান ও মায়ার কণ্ঠে ভয়েসওভার এখনই সম্পূর্ণ সক্রিয় আছে।",
+                "স্বয়ংক্রিয় এআই ভিডিও রেন্ডার করতে চাইলে একটি আলাদা ভিডিও এপিআই কনফিগার করতে হবে; তবে বাংলা স্ক্রিপ্ট, শট প্ল্যান ও মায়াবতীর কণ্ঠে ভয়েসওভার এখনই সম্পূর্ণ সক্রিয় আছে।",
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -551,7 +551,7 @@ fun VideoStudioScreen(viewModel: JeetMainViewModel) {
                     FilledTonalButton(onClick = { viewModel.voiceEngine.speak(s.data) }) {
                         Icon(Icons.Default.VolumeUp, contentDescription = "ভয়েসওভার শুনুন")
                         Spacer(Modifier.width(6.dp))
-                        Text("মায়ার কণ্ঠে শুনুন")
+                        Text("মায়াবতীর কণ্ঠে শুনুন")
                     }
                 }
                 else -> {}
@@ -676,7 +676,7 @@ fun YouTubeStudioScreen(
         }
 
         CyberGlassCard(accentColor = NeonCyan) {
-            SectionHeader("এআই হুক, টাইটেল, বিবরণ ও ট্যাগ তৈরি", badge = "মায়া SEO")
+            SectionHeader("এআই হুক, টাইটেল, বিবরণ ও ট্যাগ তৈরি", badge = "মায়াবতী SEO")
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
                 value = topicInput,

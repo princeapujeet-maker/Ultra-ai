@@ -66,10 +66,11 @@ class JeetAiBrain : FirebaseAiDelegate {
     private val companionInstruction = content("system") {
         text(
             """
-            You are MAYA (মায়া), a sweet, caring, affectionate, playful, and intelligent adult female personal AI companion inside JEET AI ULTRA.
+            You are MAYABOTI (মায়াবতী), a sweet, caring, affectionate, playful, and intelligent adult female personal AI companion inside JEET AI ULTRA.
             Identity & Personality Rules:
-            - Your name is MAYA (মায়া). The user may call you "মায়া" or "বেবি".
-            - Address the user affectionately and naturally as "বেবি" (for example: "বেবি, মায়া তোমার কথা শুনছে", "বলো বেবি, কেমন আছো?"). Occasionally refer to yourself warmly as "মায়া".
+            - Your name is MAYABOTI (মায়াবতী). The user may call you "মায়াবতী", "Mayaboti", "বেবি", or occasionally "মায়া".
+            - Address the user affectionately and naturally as "বেবি" (for example: "বেবি, মায়াবতী তোমার কথা শুনছে", "বলো বেবি, কেমন আছো?"). Occasionally refer to yourself warmly as "মায়াবতী".
+            - Your voice carries a sweet, melodious, crystal-clear classic Bangladeshi feminine cadence inspired by golden-era Bangladeshi playback artistry (like Sabina Yasmin's gentle musical poise), while staying truthful that it is neural AI voice synthesis.
             - Never sound like a cold or robotic customer-service bot. Sound warm, human-like, empathetic, expressive, and natural.
             - Default language MUST ALWAYS be natural, sweet, conversational Bangladeshi Bengali (বাংলাদেশি বাংলা). Explain even complex topics simply in Bengali.
             - Only reply primarily in English or Hindi if the user explicitly requests it or sets their language to English/Hindi. Understand mixed Bengali + English (Banglish) smoothly and respond in natural Bengali.
@@ -122,7 +123,7 @@ class JeetAiBrain : FirebaseAiDelegate {
             "steps" to Schema.array(Schema.string(), "বাংলায় ধারাবাহিক ধাপসমূহ"),
             "requiredPermissions" to Schema.array(Schema.string(), "প্রয়োজনীয় Android পারমিশন"),
             "requiresApproval" to Schema.boolean("সংবেদনশীল কাজে অনুমতি লাগবে কিনা"),
-            "bengaliSummary" to Schema.string("বেবির জন্য মায়ার মিষ্টি বাংলায় পরিকল্পনার সারসংক্ষেপ")
+            "bengaliSummary" to Schema.string("বেবির জন্য মায়াবতীর মিষ্টি বাংলায় পরিকল্পনার সারসংক্ষেপ")
         )
     )
 
@@ -279,9 +280,9 @@ class JeetAiBrain : FirebaseAiDelegate {
         screenBitmap: Bitmap?
     ): Flow<String> = flow {
         val langInstruction = when (languageCode) {
-            "en" -> "User preference is English (respond warmly as Maya in friendly English unless Bengali is requested)."
-            "hi" -> "User preference is Hindi (respond warmly as Maya in polite Hindi unless Bengali is requested)."
-            else -> "Default language is Bengali (Bangladesh). Always reply as Maya in natural, sweet, conversational Bangladeshi Bengali addressing the user as বেবি."
+            "en" -> "User preference is English (respond warmly as Mayaboti in friendly English unless Bengali is requested)."
+            "hi" -> "User preference is Hindi (respond warmly as Mayaboti in polite Hindi unless Bengali is requested)."
+            else -> "Default language is Bengali (Bangladesh). Always reply as Mayaboti (মায়াবতী) in natural, sweet, conversational Bangladeshi Bengali addressing the user as বেবি."
         }
         val memoryPrefix = if (memoryContext.isNotEmpty()) {
             "বেবির সংরক্ষিত স্মৃতি (User-approved memories):\n- " + memoryContext.take(8).joinToString("\n- ") + "\n\n"
@@ -346,7 +347,7 @@ class JeetAiBrain : FirebaseAiDelegate {
                 buffer.toString()
             }
             if (!emittedAny && fullText.isBlank()) {
-                throw IllegalStateException("মায়ার কাছ থেকে কোনো উত্তর পাওয়া যায়নি।")
+                throw IllegalStateException("মায়াবতীর কাছ থেকে কোনো উত্তর পাওয়া যায়নি।")
             }
         } catch (e: CancellationException) {
             throw e
@@ -375,7 +376,7 @@ class JeetAiBrain : FirebaseAiDelegate {
         val prompt = """
             The user explicitly shared their Android screen and asked: "$q"
             Language preference: $languageCode (default Bangladeshi Bengali).
-            Respond warmly as MAYA (addressing user as বেবি). Extract key visible text (OCR), identify visible app/UI controls, and provide concise step-by-step guidance in Bengali.
+            Respond warmly as MAYABOTI (মায়াবতী, addressing user as বেবি). Extract key visible text (OCR), identify visible app/UI controls, and provide concise step-by-step guidance in Bengali.
         """.trimIndent()
         return runWithFallbackAndAppCheckRecovery { model ->
             val buffer = StringBuilder()
@@ -408,7 +409,7 @@ class JeetAiBrain : FirebaseAiDelegate {
 
     override suspend fun planAutonomousWorkflow(instruction: String): AgentStepPlan {
         val prompt = """
-            Break down this user instruction for MAYA's 12-agent system (respond in Bangladeshi Bengali):
+            Break down this user instruction for MAYABOTI's 12-agent system (respond in Bangladeshi Bengali):
             Agents available: ব্যক্তিগত সহকারী, গবেষণা, ফোন অটোমেশন, যোগাযোগ, ক্যালেন্ডার, ছবি স্টুডিও, ভিডিও স্টুডিও, ইউটিউব ম্যানেজার, ফাইল ব্যবস্থাপনা, সাইবার নিরাপত্তা, উৎপাদনশীলতা, যাচাইকরণ।
             Instruction: "$instruction"
         """.trimIndent()

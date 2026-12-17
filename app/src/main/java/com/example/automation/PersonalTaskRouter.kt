@@ -19,7 +19,7 @@ sealed interface PendingConfirmationAction {
     ) : PendingConfirmationAction {
         override val titleBn: String = "এসএমএস পাঠানোর আগে নিশ্চিত করুন"
         override val summaryBn: String =
-            "প্রাপক: ${phoneOrBlank.ifBlank { recipientQuery }}\nবার্তা: \"$messageBody\"\n\nমায়া সরাসরি মেসেজ পাঠাবে না—নিশ্চিত করলে আপনার মেসেজ অ্যাপ খুলে দেবে।"
+            "প্রাপক: ${phoneOrBlank.ifBlank { recipientQuery }}\nবার্তা: \"$messageBody\"\n\nমায়াবতী সরাসরি মেসেজ পাঠাবে না—নিশ্চিত করলে আপনার মেসেজ অ্যাপ খুলে দেবে।"
     }
 
     data class SocialPostDraft(
@@ -116,7 +116,7 @@ object PersonalTaskRouter {
             resolveSettingsShortcut(lower)?.let { (action, labelBn) ->
                 val ok = PhoneAutomationEngine.openSystemSetting(context, action)
                 val reply = if (ok) {
-                    "বেবি, মায়া তোমার জন্য $labelBn খুলে দিয়েছে!"
+                    "বেবি, মায়াবতী তোমার জন্য $labelBn খুলে দিয়েছে!"
                 } else {
                     "বেবি, এই ফোনে $labelBn সরাসরি খোলা যায়নি।"
                 }
@@ -130,7 +130,7 @@ object PersonalTaskRouter {
                     else -> PhoneAutomationEngine.launchApp(context, match.packageName)
                 }
                 val reply = if (launched) {
-                    "জি বেবি! মায়া তোমার জন্য ${match.displayBn} ওপেন করে দিয়েছে।"
+                    "জি বেবি! মায়াবতী তোমার জন্য ${match.displayBn} ওপেন করে দিয়েছে।"
                 } else {
                     "বেবি, তোমার ফোনে ${match.displayBn} ইনস্টল করা পাওয়া যায়নি বা সরাসরি ওপেন করা যায়নি।"
                 }
@@ -194,7 +194,7 @@ object PersonalTaskRouter {
         detectConfirmationAction(context, text, lower)?.let { action ->
             return TaskRouteResult.NeedsConfirmation(
                 action = action,
-                replyBn = "বেবি, মায়া খসড়াটি প্রস্তুত করেছে। তোমার অনুমতি ছাড়া কিছুই পাঠানো হবে না—অনুগ্রহ করে স্ক্রিনে নিশ্চিত করো।",
+                replyBn = "বেবি, মায়াবতী খসড়াটি প্রস্তুত করেছে। তোমার অনুমতি ছাড়া কিছুই পাঠানো হবে না—অনুগ্রহ করে স্ক্রিনে নিশ্চিত করো।",
                 emotion = VoiceEmotion.CARING
             )
         }
@@ -213,7 +213,7 @@ object PersonalTaskRouter {
                 return TaskRouteResult.PassToCloudAi(text)
             }
             return TaskRouteResult.HandledImmediately(
-                replyBn = "বেবি, এখন তোমার ফোনে ইন্টারনেট সংযোগ নেই, তাই মায়া অফলাইন মোডে কাজ করছে। " +
+                replyBn = "বেবি, এখন তোমার ফোনে ইন্টারনেট সংযোগ নেই, তাই মায়াবতী অফলাইন মোডে কাজ করছে। " +
                     "অফলাইনে আমি অ্যাপ ওপেন করতে পারি (যেমন: মেসেঞ্জার ওপেন করো), সময়-তারিখ, ব্যাটারি-স্টোরেজ, সাধারণ হিসাব আর সেভ করা স্মৃতি দেখতে পারি। " +
                     "বিস্তারিত AI উত্তর বা ওয়েব সার্চের জন্য ওয়াই-ফাই বা মোবাইল ডেটা চালু করো, সোনা!",
                 emotion = VoiceEmotion.COMFORTING,
@@ -337,7 +337,7 @@ object PersonalTaskRouter {
                 if (("বিকাল" in lower || "রাত" in lower || "সন্ধ্যা" in lower || "pm" in lower) && hr in 1..11) {
                     hr += 12
                 }
-                return PendingConfirmationAction.SetAlarmDraft(hr, min, "মায়া এআই রিমাইন্ডার")
+                return PendingConfirmationAction.SetAlarmDraft(hr, min, "মায়াবতী এআই রিমাইন্ডার")
             }
         }
 

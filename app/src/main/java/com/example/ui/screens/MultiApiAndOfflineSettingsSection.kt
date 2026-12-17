@@ -464,6 +464,14 @@ fun MultiApiAndOfflineSettingsSection(viewModel: JeetMainViewModel) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (selectedEditorProvider == AiProviderId.OPENAI_CUSTOM || selectedEditorProvider == AiProviderId.OPENAI_IMAGE) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "টিপস: OpenAI ChatGPT (sk-...) কী এখানে দিয়ে ‘সংরক্ষণ’ ও ‘টেস্ট করুন’ চাপো; উপরের তালিকায় OpenAI ChatGPT API বেছে নিলে মায়াবতী সরাসরি ওটাই ব্যবহার করবে।",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NeonCyan
+                )
+            }
         }
 
         Spacer(Modifier.height(10.dp))
@@ -564,7 +572,7 @@ fun MultiApiAndOfflineSettingsSection(viewModel: JeetMainViewModel) {
 
     CyberGlassCard(accentColor = NeonGreen) {
         SectionHeader(
-            title = "অফলাইন মায়া AI ইঞ্জিন (Qwen3 1.7B)",
+            title = "অফলাইন মায়াবতী AI ইঞ্জিন (Qwen3 1.7B)",
             subtitle = "ইন্টারনেট বা API ছাড়া সম্পূর্ণ ফোনের ভেতরে কাজ করে",
             badge = modelBadge,
             badgeColor = modelBadgeColor

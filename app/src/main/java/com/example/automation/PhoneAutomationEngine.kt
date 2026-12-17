@@ -69,7 +69,7 @@ object PhoneAutomationEngine {
             PermissionStatusItem("phone_state", "ইনকামিং কল স্টেট (READ_PHONE_STATE)", "ঐচ্ছিক: কে কল করছে তা বাংলায় ঘোষণা দেওয়ার সহায়ক হিসেবে ব্যবহৃত হয়।", phoneStateGranted, false),
             PermissionStatusItem("contacts", "কনট্যাক্ট দেখা (READ_CONTACTS)", "ঐচ্ছিক: পরিচিতদের নাম খুঁজে SMS বা কলের খসড়া তৈরি করতে সাহায্য করে।", contactsGranted, false),
             PermissionStatusItem("location", "লোকেশন (Coarse Location)", "ঐচ্ছিক: এলাকা অনুযায়ী আবহাওয়া ও রিমাইন্ডার সহায়তা দেয়।", locGranted, false),
-            PermissionStatusItem("overlay", "অন্যান্য অ্যাপের উপরে প্রদর্শন (Overlay)", "ফেসবুক, মেসেঞ্জার, ইউটিউব বা ব্রাউজারের উপরে ফ্লোটিং মায়া আইকন ও চ্যাট দেখানোর জন্য প্রয়োজন।", overlayGranted, true),
+            PermissionStatusItem("overlay", "অন্যান্য অ্যাপের উপরে প্রদর্শন (Overlay)", "ফেসবুক, মেসেঞ্জার, ইউটিউব বা ব্রাউজারের উপরে ফ্লোটিং মায়াবতী আইকন ও চ্যাট দেখানোর জন্য প্রয়োজন।", overlayGranted, true),
             PermissionStatusItem("notif_listener", "নোটিফিকেশন অ্যাক্সেস", "ফোন কল, মেসেঞ্জার ও হোয়াটসঅ্যাপ কল ও জরুরি বার্তা বাংলায় শোনানোর জন্য।", notifListenerGranted, true),
             PermissionStatusItem("accessibility", "অ্যাক্সেসিবিলিটি সার্ভিস", "ঐচ্ছিক: ব্যবহারকারীর অনুমোদনে ব্যাক/হোম/রিসেন্টস ন্যাভিগেশনে সাহায্য করে।", accessibilityGranted, true),
             PermissionStatusItem("battery_opt", "ব্যাটারি অপটিমাইজেশন (24h Service)", "২৪ ঘণ্টা ব্যাকগ্রাউন্ড সার্ভিস স্থির রাখতে ফোনের ব্যাটারি সেটিংসে 'Unrestricted' নির্বাচন করা ভালো।", batteryIgnored, true),
@@ -147,7 +147,7 @@ object PhoneAutomationEngine {
             val intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
                 putExtra(AlarmClock.EXTRA_HOUR, hour.coerceIn(0, 23))
                 putExtra(AlarmClock.EXTRA_MINUTES, minute.coerceIn(0, 59))
-                putExtra(AlarmClock.EXTRA_MESSAGE, message.ifBlank { "মায়া এআই রিমাইন্ডার" })
+                putExtra(AlarmClock.EXTRA_MESSAGE, message.ifBlank { "মায়াবতী এআই রিমাইন্ডার" })
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
             }
             context.startActivity(intent)
@@ -205,7 +205,7 @@ object PhoneAutomationEngine {
                 if (!targetPackage.isNullOrBlank()) setPackage(targetPackage)
             }
             val intent = if (targetPackage.isNullOrBlank()) {
-                Intent.createChooser(sendIntent, "মায়া এআই শেয়ার").apply {
+                Intent.createChooser(sendIntent, "মায়াবতী এআই শেয়ার").apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             } else {
@@ -282,7 +282,7 @@ object PhoneAutomationEngine {
                 }
             }
             val chooser = if (targetPackage.isNullOrBlank()) {
-                Intent.createChooser(sendIntent, "মায়া এআই দিয়ে শেয়ার করুন").apply {
+                Intent.createChooser(sendIntent, "মায়াবতী এআই দিয়ে শেয়ার করুন").apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
             } else {
