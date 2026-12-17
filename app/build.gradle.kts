@@ -23,19 +23,29 @@ android {
     ndk {
       abiFilters += listOf("arm64-v8a", "x86_64")
     }
-    externalNativeBuild {
-      cmake {
-        arguments += listOf("-DANDROID_STL=c++_shared")
-        cppFlags += listOf("-std=c++17", "-O3")
+    val sdkRoot = System.getenv("ANDROID_SDK_ROOT") ?: System.getenv("ANDROID_HOME") ?: "/opt/android/sdk"
+    val hasCmake = file("$sdkRoot/cmake/3.31.6/bin/cmake").exists()
+    if (hasCmake) {
+      externalNativeBuild {
+        cmake {
+          arguments += listOf("-DANDROID_STL=c++_shared")
+          cppFlags += listOf("-std=c++17", "-O3")
+        }
       }
     }
   }
-  ndkVersion = "28.2.13676358"
-  externalNativeBuild {
-    cmake {
-      path = file("src/main/cpp/CMakeLists.txt")
-      version = "3.31.6"
+  val sdkRoot = System.getenv("ANDROID_SDK_ROOT") ?: System.getenv("ANDROID_HOME") ?: "/opt/android/sdk"
+  val hasCmake = file("$sdkRoot/cmake/3.31.6/bin/cmake").exists()
+  if (hasCmake) {
+    ndkVersion = "28.2.13676358"
+    externalNativeBuild {
+      cmake {
+        path = file("src/main/cpp/CMakeLists.txt")
+        version = "3.31.6"
+      }
     }
+  } else {
+    sourceSets.getByName("main").jniLibs.srcDir("src/main/cpp/prebuilt_libs")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
