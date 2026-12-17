@@ -999,7 +999,7 @@ class BengaliVoiceEngine(private val context: Context) {
             stopSpeaking()
             launchRecognizerSession(
                 languageCode = languageCode.ifBlank { currentLangCode },
-                delayMs = if (wasSpeaking) 350L else 80L,
+                delayMs = if (wasSpeaking) 450L else 280L,
                 isRecoveryRetry = false
             )
         }
@@ -1124,7 +1124,7 @@ class BengaliVoiceEngine(private val context: Context) {
 
                         if (isRecoverableClientOrNetwork && currentAutoRecoverCount < 2) {
                             currentAutoRecoverCount++
-                            val backoffDelay = if (currentAutoRecoverCount == 1) 550L else 850L
+                            val backoffDelay = if (currentAutoRecoverCount == 1) 650L else 950L
                             Log.w(TAG, "Recovering from SpeechRecognizer error=$error (attempt $currentAutoRecoverCount)")
                             _voiceError.value = "মাইক্রোফোন রিকভার হচ্ছে (Code $error)..."
                             launchRecognizerSession(languageCode, delayMs = backoffDelay, isRecoveryRetry = true)

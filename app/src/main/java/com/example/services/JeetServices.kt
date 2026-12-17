@@ -56,15 +56,24 @@ import androidx.core.content.ContextCompat
 import com.example.MainActivity
 import com.example.R
 import com.example.ai.JeetAiBrain
+import com.example.ai.MayaAiRouter
+import com.example.ai.local.LocalModelManager
+import com.example.ai.local.LocalQwenEngine
+import com.example.ai.providers.ProviderHealthTracker
 import com.example.automation.PendingConfirmationAction
 import com.example.automation.PersonalTaskRouter
 import com.example.automation.PhoneAutomationEngine
 import com.example.automation.TaskRouteResult
 import com.example.core.NetworkMonitor
+import com.example.data.local.AppDatabase
 import com.example.data.local.LocalAppSettings
+import com.example.data.local.LocalChatEntity
 import com.example.data.local.PreferencesManager
+import com.example.security.EncryptedKeyVault
 import com.example.voice.BengaliVoiceEngine
 import com.example.voice.VoiceEmotion
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -117,6 +126,9 @@ object CompanionServiceBus {
     private val _wakeWordListening = MutableStateFlow(false)
     val wakeWordListening: StateFlow<Boolean> = _wakeWordListening.asStateFlow()
 
+    private val _foregroundVoiceActive = MutableStateFlow(false)
+    val foregroundVoiceActive: StateFlow<Boolean> = _foregroundVoiceActive.asStateFlow()
+
     private val _screenSharingActive = MutableStateFlow(false)
     val screenSharingActive: StateFlow<Boolean> = _screenSharingActive.asStateFlow()
 
@@ -159,6 +171,10 @@ object CompanionServiceBus {
 
     fun setWakeWordListening(listening: Boolean) {
         _wakeWordListening.value = listening
+    }
+
+    fun setForegroundVoiceActive(active: Boolean) {
+        _foregroundVoiceActive.value = active
     }
 
     fun setScreenSharingActive(active: Boolean, error: String? = null) {
@@ -206,6 +222,24 @@ object MayaCompanionBridge {
     @Volatile
     private var preferencesManagerInstance: PreferencesManager? = null
 
+    @Volatile
+    private var localDbInstance: AppDatabase? = null
+
+    @Volatile
+    private var keyVaultInstance: EncryptedKeyVault? = null
+
+    @Volatile
+    private var healthTrackerInstance: ProviderHealthTracker? = null
+
+    @Volatile
+    private var localModelManagerInstance: LocalModelManager? = null
+
+    @Volatile
+    private var localQwenEngineInstance: LocalQwenEngine? = null
+
+    @Volatile
+    private var aiRouterInstance: MayaAiRouter? = null
+
     private val _currentSettings = MutableStateFlow(LocalAppSettings())
     val currentSettings: StateFlow<LocalAppSettings> = _currentSettings.asStateFlow()
 
@@ -229,11 +263,32 @@ object MayaCompanionBridge {
         val voice = BengaliVoiceEngine(appCtx)
         val brain = JeetAiBrain()
         val net = NetworkMonitor(appCtx).also { it.start() }
+        val db = AppDatabase.getInstance(appCtx)
+        val vault = EncryptedKeyVault(appCtx).apply {
+            runCatching { setActiveUser(Firebase.auth.currentUser?.uid ?: "anonymous") }
+        }
+        val tracker = ProviderHealthTracker(db.providerUsageDao())
+        val modelMgr = LocalModelManager(appCtx)
+        val qwenEngine = LocalQwenEngine(modelMgr)
+        val router = MayaAiRouter(
+            firebaseDelegate = brain,
+            keyVault = vault,
+            healthTracker = tracker,
+            localQwenEngine = qwenEngine,
+            isOnlineCheck = { _isOnline.value },
+            settingsProvider = { _currentSettings.value }
+        )
 
         preferencesManagerInstance = prefs
         voiceEngineInstance = voice
         aiBrainInstance = brain
         networkMonitorInstance = net
+        localDbInstance = db
+        keyVaultInstance = vault
+        healthTrackerInstance = tracker
+        localModelManagerInstance = modelMgr
+        localQwenEngineInstance = qwenEngine
+        aiRouterInstance = router
         initialized = true
 
         scope.launch {
@@ -257,6 +312,7 @@ object MayaCompanionBridge {
                     emotionIntensityValue = s.emotionIntensity,
                     cloudEmotionalTtsEnabled = s.useCloudEmotionalTts
                 )
+                router.refreshConfigurationHealth()
             }
         }
     }
@@ -274,6 +330,31 @@ object MayaCompanionBridge {
     fun networkMonitor(context: Context): NetworkMonitor {
         ensureInitialized(context)
         return networkMonitorInstance!!
+    }
+
+    fun keyVault(context: Context): EncryptedKeyVault {
+        ensureInitialized(context)
+        return keyVaultInstance!!
+    }
+
+    fun healthTracker(context: Context): ProviderHealthTracker {
+        ensureInitialized(context)
+        return healthTrackerInstance!!
+    }
+
+    fun localModelManager(context: Context): LocalModelManager {
+        ensureInitialized(context)
+        return localModelManagerInstance!!
+    }
+
+    fun localQwenEngine(context: Context): LocalQwenEngine {
+        ensureInitialized(context)
+        return localQwenEngineInstance!!
+    }
+
+    fun aiRouter(context: Context): MayaAiRouter {
+        ensureInitialized(context)
+        return aiRouterInstance!!
     }
 
     fun announceIncomingCallFromNotification(context: Context, callerName: String?, sourceAppLabel: String?) {
@@ -360,18 +441,48 @@ object MayaCompanionBridge {
     ): Job {
         ensureInitialized(context)
         val voice = voiceEngineInstance!!
-        val brain = aiBrainInstance!!
+        val router = aiRouterInstance!!
+        val qwenEngine = localQwenEngineInstance!!
+        val db = localDbInstance!!
         val settings = _currentSettings.value
+        val activeUid = runCatching { Firebase.auth.currentUser?.uid }.getOrNull() ?: "anonymous"
+        keyVaultInstance?.setActiveUser(activeUid)
 
         return scope.launch {
+            runCatching {
+                db.localChatDao().insert(
+                    LocalChatEntity(
+                        userId = activeUid,
+                        role = "user",
+                        content = prompt.trim(),
+                        agentTag = "overlay",
+                        language = settings.languageCode,
+                        providerId = "user"
+                    )
+                )
+            }
+            val allowOfflineAi = settings.hybridMode != "ONLINE_ONLY" && qwenEngine.isModelReadyToInfer()
             val routed = PersonalTaskRouter.routeUserCommand(
                 context = context,
                 rawInput = prompt,
-                isOnline = _isOnline.value
+                isOnline = _isOnline.value,
+                allowOfflineAiFallback = allowOfflineAi
             )
             when (routed) {
                 is TaskRouteResult.HandledImmediately -> {
                     onReplyUpdate(routed.replyBn)
+                    runCatching {
+                        db.localChatDao().insert(
+                            LocalChatEntity(
+                                userId = activeUid,
+                                role = "model",
+                                content = routed.replyBn,
+                                agentTag = routed.agentTag,
+                                language = settings.languageCode,
+                                providerId = "local_task_router"
+                            )
+                        )
+                    }
                     if (settings.autoSpeakReplies && !settings.voiceMuted && !settings.quietHoursEnabled) {
                         voice.speak(routed.replyBn, emotionOverride = routed.emotion)
                     }
@@ -387,12 +498,14 @@ object MayaCompanionBridge {
                     onReplyUpdate("মায়া ভাবছে...")
                     try {
                         var rawLatest = ""
-                        brain.streamChatReply(
+                        var usedProviderId = ""
+                        router.streamChat(
                             userMessage = routed.originalPrompt,
-                            historyPairs = emptyList(),
+                            historyMessages = emptyList(),
                             memoryContext = emptyList(),
                             languageCode = settings.languageCode,
-                            onlineSearchEnabled = settings.onlineSearchEnabled
+                            onlineSearchEnabled = settings.onlineSearchEnabled && _isOnline.value,
+                            onProviderUsed = { usedProviderId = it.id }
                         ).collect { acc ->
                             rawLatest = acc
                             val visible = BengaliVoiceEngine.stripStreamingEmotionPrefix(acc)
@@ -403,13 +516,25 @@ object MayaCompanionBridge {
                         val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(rawLatest)
                         val reply = parsed.cleanText.ifBlank { "বেবি, উত্তর পাওয়া যায়নি—আবার বলবে?" }
                         onReplyUpdate(reply)
+                        runCatching {
+                            db.localChatDao().insert(
+                                LocalChatEntity(
+                                    userId = activeUid,
+                                    role = "model",
+                                    content = reply,
+                                    agentTag = "overlay",
+                                    language = settings.languageCode,
+                                    providerId = usedProviderId
+                                )
+                            )
+                        }
                         if (settings.autoSpeakReplies && !settings.voiceMuted && !settings.quietHoursEnabled) {
                             voice.speak(reply, emotionOverride = parsed.emotion)
                         }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        val errMsg = "বেবি, এই মুহূর্তে উত্তর আনতে সমস্যা হচ্ছে: ${e.localizedMessage ?: "নেটওয়ার্ক বা App Check যাচাই করো"}"
+                        val errMsg = "বেবি, এই মুহূর্তে উত্তর আনতে সমস্যা হচ্ছে: ${e.localizedMessage ?: "API বা অফলাইন মডেল যাচাই করো"}"
                         onReplyUpdate(errMsg)
                     }
                 }
@@ -1101,7 +1226,7 @@ class VoiceCompanionService : Service() {
             while (CompanionServiceBus.voiceServiceRunning.value) {
                 val s = MayaCompanionBridge.currentSettings.value
                 if (!s.wakeWordEnabled || s.privacyMode || s.voiceMuted) break
-                if (!voice.isListening.value && !voice.isSpeaking.value) {
+                if (!CompanionServiceBus.foregroundVoiceActive.value && !voice.isListening.value && !voice.isSpeaking.value) {
                     var completed = false
                     voice.startListening(
                         languageCode = s.languageCode,

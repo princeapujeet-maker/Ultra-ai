@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -36,7 +37,15 @@ data class LocalAppSettings(
     val autoReadNotifications: Boolean = false,
     val adaptivePerformanceMode: String = "balanced",
     val youtubeChannelName: String = "",
-    val youtubeAccessTokenPresent: Boolean = false
+    val youtubeAccessTokenPresent: Boolean = false,
+    // Multi-API & Offline Qwen3 Engine Preferences
+    val hybridMode: String = "AUTO", // AUTO, ONLINE_ONLY, OFFLINE_ONLY
+    val autoProviderSwitching: Boolean = true,
+    val preferredTextProvider: String = "AUTO",
+    val preferredImageProvider: String = "AUTO",
+    val localThreads: Int = 4,
+    val localContextSize: Int = 2048,
+    val localTemperature: Float = 0.65f
 )
 
 class PreferencesManager(private val context: Context) {
@@ -66,6 +75,14 @@ class PreferencesManager(private val context: Context) {
         val PERF_MODE = stringPreferencesKey("perf_mode")
         val YT_CHANNEL_NAME = stringPreferencesKey("yt_channel_name")
         val YT_CONNECTED = booleanPreferencesKey("yt_connected")
+
+        val HYBRID_MODE = stringPreferencesKey("hybrid_mode")
+        val AUTO_PROVIDER_SWITCHING = booleanPreferencesKey("auto_provider_switching")
+        val PREFERRED_TEXT_PROVIDER = stringPreferencesKey("preferred_text_provider")
+        val PREFERRED_IMAGE_PROVIDER = stringPreferencesKey("preferred_image_provider")
+        val LOCAL_THREADS = intPreferencesKey("local_threads")
+        val LOCAL_CONTEXT_SIZE = intPreferencesKey("local_context_size")
+        val LOCAL_TEMPERATURE = floatPreferencesKey("local_temperature")
     }
 
     val settingsFlow: Flow<LocalAppSettings> = context.dataStore.data.map { prefs ->
@@ -94,7 +111,14 @@ class PreferencesManager(private val context: Context) {
             autoReadNotifications = prefs[Keys.AUTO_READ_NOTIF] ?: false,
             adaptivePerformanceMode = prefs[Keys.PERF_MODE] ?: "balanced",
             youtubeChannelName = prefs[Keys.YT_CHANNEL_NAME] ?: "",
-            youtubeAccessTokenPresent = prefs[Keys.YT_CONNECTED] ?: false
+            youtubeAccessTokenPresent = prefs[Keys.YT_CONNECTED] ?: false,
+            hybridMode = prefs[Keys.HYBRID_MODE] ?: "AUTO",
+            autoProviderSwitching = prefs[Keys.AUTO_PROVIDER_SWITCHING] ?: true,
+            preferredTextProvider = prefs[Keys.PREFERRED_TEXT_PROVIDER] ?: "AUTO",
+            preferredImageProvider = prefs[Keys.PREFERRED_IMAGE_PROVIDER] ?: "AUTO",
+            localThreads = prefs[Keys.LOCAL_THREADS] ?: 4,
+            localContextSize = prefs[Keys.LOCAL_CONTEXT_SIZE] ?: 2048,
+            localTemperature = prefs[Keys.LOCAL_TEMPERATURE] ?: 0.65f
         )
     }
 
@@ -193,6 +217,31 @@ class PreferencesManager(private val context: Context) {
         context.dataStore.edit {
             it[Keys.YT_CHANNEL_NAME] = channelName
             it[Keys.YT_CONNECTED] = connected
+        }
+    }
+
+    suspend fun setHybridMode(mode: String) {
+        val safe = if (mode in listOf("AUTO", "ONLINE_ONLY", "OFFLINE_ONLY")) mode else "AUTO"
+        context.dataStore.edit { it[Keys.HYBRID_MODE] = safe }
+    }
+
+    suspend fun setAutoProviderSwitching(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_PROVIDER_SWITCHING] = enabled }
+    }
+
+    suspend fun setPreferredTextProvider(providerId: String) {
+        context.dataStore.edit { it[Keys.PREFERRED_TEXT_PROVIDER] = providerId.ifBlank { "AUTO" } }
+    }
+
+    suspend fun setPreferredImageProvider(providerId: String) {
+        context.dataStore.edit { it[Keys.PREFERRED_IMAGE_PROVIDER] = providerId.ifBlank { "AUTO" } }
+    }
+
+    suspend fun setLocalInferenceTuning(threads: Int, contextSize: Int, temperature: Float) {
+        context.dataStore.edit {
+            it[Keys.LOCAL_THREADS] = threads.coerceIn(1, 8)
+            it[Keys.LOCAL_CONTEXT_SIZE] = contextSize.coerceIn(512, 4096)
+            it[Keys.LOCAL_TEMPERATURE] = temperature.coerceIn(0.05f, 1.4f)
         }
     }
 }

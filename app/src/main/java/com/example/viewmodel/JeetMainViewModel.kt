@@ -15,7 +15,16 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.ai.AgentStepPlan
 import com.example.ai.JeetAiBrain
+import com.example.ai.MayaAiRouter
 import com.example.ai.YouTubeMetadataPackage
+import com.example.ai.local.LocalModelFileStatus
+import com.example.ai.local.LocalModelManager
+import com.example.ai.local.LocalQwenEngine
+import com.example.ai.local.OfflineEngineTelemetry
+import com.example.ai.providers.AiProviderId
+import com.example.ai.providers.ProviderHealthTracker
+import com.example.ai.providers.ProviderTelemetry
+import com.example.ai.providers.ProviderTestResult
 import com.example.automation.ContactEntry
 import com.example.automation.InstalledAppItem
 import com.example.automation.PendingConfirmationAction
@@ -31,6 +40,8 @@ import com.example.data.local.AppDatabase
 import com.example.data.local.CustomVoiceCommandEntity
 import com.example.data.local.GeneratedAssetEntity
 import com.example.data.local.LocalAppSettings
+import com.example.data.local.LocalChatEntity
+import com.example.data.local.LocalMemoryEntity
 import com.example.data.local.PreferencesManager
 import com.example.data.local.SmartClipboardEntity
 import com.example.data.remote.ActivityLog
@@ -42,6 +53,8 @@ import com.example.data.remote.PlannerTask
 import com.example.data.remote.UserProfile
 import com.example.security.CybersecurityAnalyzer
 import com.example.security.DeviceSecurityPosture
+import com.example.security.EncryptedKeyVault
+import com.example.security.ProviderKeyConfig
 import com.example.security.SecurityScanReport
 import com.example.services.CapturedNotification
 import com.example.services.CompanionServiceBus
@@ -62,6 +75,7 @@ import com.example.voice.CompanionOrbState
 import com.example.voice.MicLifecycleState
 import com.example.voice.TtsVoiceOption
 import com.example.voice.VoiceEmotion
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -73,12 +87,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
+import java.util.Date
 
 private const val TAG = "JeetMainVM"
 
@@ -104,7 +120,12 @@ class JeetMainViewModel(
     private val localDb: AppDatabase,
     private val preferencesManager: PreferencesManager,
     val voiceEngine: BengaliVoiceEngine,
-    private val aiBrain: JeetAiBrain
+    private val aiBrain: JeetAiBrain,
+    private val aiRouter: MayaAiRouter = MayaCompanionBridge.aiRouter(appContext),
+    private val keyVault: EncryptedKeyVault = MayaCompanionBridge.keyVault(appContext),
+    private val healthTracker: ProviderHealthTracker = MayaCompanionBridge.healthTracker(appContext),
+    private val localModelManager: LocalModelManager = MayaCompanionBridge.localModelManager(appContext),
+    private val localQwenEngine: LocalQwenEngine = MayaCompanionBridge.localQwenEngine(appContext)
 ) : ViewModel() {
 
     private fun <T> Flow<T>.toStreamUiState(errorLabel: String): StateFlow<StreamUiState<T>> =
@@ -131,11 +152,33 @@ class JeetMainViewModel(
     val activeTtsBackend: StateFlow<String> = voiceEngine.activeTtsBackend
     val voiceError: StateFlow<String?> = voiceEngine.voiceError
 
+    // Multi-API & Offline Qwen3 Engine StateFlows
+    val activeTextProvider: StateFlow<AiProviderId> = aiRouter.activeTextProvider
+    val activeImageProvider: StateFlow<AiProviderId> = aiRouter.activeImageProvider
+    val lastRoutingBannerBn: StateFlow<String> = aiRouter.lastRoutingBannerBn
+    val providerTelemetry: StateFlow<Map<String, ProviderTelemetry>> = healthTracker.telemetry
+    val localModelStatus: StateFlow<LocalModelFileStatus> = localModelManager.status
+    val localEngineTelemetry: StateFlow<OfflineEngineTelemetry> = localQwenEngine.telemetry
+
+    private val _providerTestResults = MutableStateFlow<Map<String, ProviderTestResult>>(emptyMap())
+    val providerTestResults: StateFlow<Map<String, ProviderTestResult>> = _providerTestResults.asStateFlow()
+
     val profileState: StateFlow<StreamUiState<UserProfile?>> =
         repository.observeProfile(currentUserId).toStreamUiState("Failed to load profile")
 
-    val memoriesState: StateFlow<StreamUiState<List<MemoryItem>>> =
-        repository.observeMemories(currentUserId).toStreamUiState("Failed to load memories")
+    val memoriesState: StateFlow<StreamUiState<List<MemoryItem>>> = combine(
+        repository.observeMemories(currentUserId)
+            .catch { err ->
+                if (err is CancellationException) throw err
+                emit(emptyList())
+            },
+        localDb.localMemoryDao().observeForUser(currentUserId)
+    ) { cloudList, localList ->
+        mergeMemories(cloudList, localList, currentUserId)
+    }
+        .map<List<MemoryItem>, StreamUiState<List<MemoryItem>>> { StreamUiState.Success(it) }
+        .catch { err -> emit(StreamUiState.Error(err.message ?: "Failed to load memories")) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), StreamUiState.Loading)
 
     val tasksState: StateFlow<StreamUiState<List<PlannerTask>>> =
         repository.observeTasks(currentUserId).toStreamUiState("Failed to load planner tasks")
@@ -143,8 +186,19 @@ class JeetMainViewModel(
     val transactionsState: StateFlow<StreamUiState<List<FinanceTransaction>>> =
         repository.observeTransactions(currentUserId).toStreamUiState("Failed to load transactions")
 
-    val chatsState: StateFlow<StreamUiState<List<ChatMessage>>> =
-        repository.observeChats(currentUserId).toStreamUiState("Failed to load chat history")
+    val chatsState: StateFlow<StreamUiState<List<ChatMessage>>> = combine(
+        repository.observeChats(currentUserId)
+            .catch { err ->
+                if (err is CancellationException) throw err
+                emit(emptyList())
+            },
+        localDb.localChatDao().observeForUser(currentUserId)
+    ) { cloudList, localList ->
+        mergeChats(cloudList, localList, currentUserId)
+    }
+        .map<List<ChatMessage>, StreamUiState<List<ChatMessage>>> { StreamUiState.Success(it) }
+        .catch { err -> emit(StreamUiState.Error(err.message ?: "Failed to load chat history")) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), StreamUiState.Loading)
 
     val activityLogsState: StateFlow<StreamUiState<List<ActivityLog>>> =
         repository.observeActivityLogs(currentUserId).toStreamUiState("Failed to load activity logs")
@@ -263,6 +317,8 @@ class JeetMainViewModel(
 
     init {
         MayaCompanionBridge.ensureInitialized(appContext)
+        keyVault.setActiveUser(currentUserId)
+        aiRouter.refreshConfigurationHealth()
         viewModelScope.launch {
             repository.ensureUserProfile(userDisplayName)
         }
@@ -285,6 +341,7 @@ class JeetMainViewModel(
                     emotionIntensityValue = s.emotionIntensity,
                     cloudEmotionalTtsEnabled = s.useCloudEmotionalTts
                 )
+                aiRouter.refreshConfigurationHealth()
             }
         }
         viewModelScope.launch {
@@ -369,7 +426,7 @@ class JeetMainViewModel(
         val outcome = MayaCompanionBridge.executeConfirmedAction(appContext, action)
         _toastBanner.value = outcome
         viewModelScope.launch {
-            repository.addChatMessage("model", outcome, "action", settings.value.languageCode)
+            persistChatTurn("model", outcome, "action", settings.value.languageCode, "local_action")
             repository.logActivity("Assistant", action.titleBn, "success", outcome)
         }
         val s = settings.value
@@ -402,7 +459,9 @@ class JeetMainViewModel(
 
     fun emergencyStop() {
         _twoWayVoiceActive.value = false
+        CompanionServiceBus.setForegroundVoiceActive(false)
         activeAiJob?.cancel()
+        localQwenEngine.abortCurrentGeneration()
         voiceEngine.stopListening()
         voiceEngine.stopSpeaking()
         stopScreenSharing()
@@ -418,9 +477,41 @@ class JeetMainViewModel(
 
     fun stopAiSpeakingImmediately() {
         _twoWayVoiceActive.value = false
+        CompanionServiceBus.setForegroundVoiceActive(false)
         voiceEngine.stopSpeaking()
         if (_orbState.value == CompanionOrbState.SPEAKING) {
             _orbState.value = CompanionOrbState.IDLE
+        }
+    }
+
+    private suspend fun persistChatTurn(
+        role: String,
+        content: String,
+        agentTag: String,
+        language: String,
+        providerId: String
+    ) {
+        val clean = content.trim()
+        if (clean.isBlank()) return
+        val localId = runCatching {
+            localDb.localChatDao().insert(
+                LocalChatEntity(
+                    userId = currentUserId,
+                    role = role,
+                    content = clean,
+                    agentTag = agentTag,
+                    language = language,
+                    providerId = providerId,
+                    syncedToCloud = false
+                )
+            )
+        }.getOrDefault(-1L)
+
+        if (isOnline.value) {
+            val res = runCatching { repository.addChatMessage(role, clean, agentTag, language) }.getOrNull()
+            if (res?.isSuccess == true && localId > 0L) {
+                runCatching { localDb.localChatDao().markSynced(localId) }
+            }
         }
     }
 
@@ -442,7 +533,7 @@ class JeetMainViewModel(
 
             val s = settings.value
             val lang = s.languageCode
-            repository.addChatMessage("user", clean, agentTag, lang)
+            persistChatTurn("user", clean, agentTag, lang, "user")
 
             val memories = (memoriesState.value as? StreamUiState.Success)?.data
                 ?.filter { it.pinned || it.category == "preference" }
@@ -451,9 +542,18 @@ class JeetMainViewModel(
 
             // First check Local/Offline Assistant & App Launcher & Confirmation-Gated Tasks
             if (attachedImage == null && !includeSharedScreenIfConsented) {
-                when (val routed = PersonalTaskRouter.routeUserCommand(appContext, clean, isOnline.value, memories)) {
+                val allowOfflineModel = s.hybridMode != "ONLINE_ONLY" && localQwenEngine.isModelReadyToInfer()
+                when (
+                    val routed = PersonalTaskRouter.routeUserCommand(
+                        context = appContext,
+                        rawInput = clean,
+                        isOnline = isOnline.value,
+                        savedMemoriesSummary = memories,
+                        allowOfflineAiFallback = allowOfflineModel
+                    )
+                ) {
                     is TaskRouteResult.HandledImmediately -> {
-                        repository.addChatMessage("model", routed.replyBn, routed.agentTag, lang)
+                        persistChatTurn("model", routed.replyBn, routed.agentTag, lang, "local_task_router")
                         _chatStreamingState.value = ActionUiState.Success(routed.replyBn)
                         _orbState.value = CompanionOrbState.IDLE
                         val shouldSpeak = s.autoSpeakReplies && !s.quietHoursEnabled && !s.voiceMuted
@@ -470,7 +570,7 @@ class JeetMainViewModel(
                     }
                     is TaskRouteResult.NeedsConfirmation -> {
                         _pendingConfirmationAction.value = routed.action
-                        repository.addChatMessage("model", routed.replyBn, "confirmation", lang)
+                        persistChatTurn("model", routed.replyBn, "confirmation", lang, "local_confirmation")
                         _chatStreamingState.value = ActionUiState.Success(routed.replyBn)
                         _orbState.value = CompanionOrbState.IDLE
                         if (s.autoSpeakReplies && !s.quietHoursEnabled && !s.voiceMuted) {
@@ -478,13 +578,12 @@ class JeetMainViewModel(
                         }
                         return@launch
                     }
-                    is TaskRouteResult.PassToCloudAi -> { /* Continue to Gemini */ }
+                    is TaskRouteResult.PassToCloudAi -> { /* Continue to Hybrid Multi-API Router */ }
                 }
             }
 
-            val history = (chatsState.value as? StreamUiState.Success)?.data
+            val historyMessages = (chatsState.value as? StreamUiState.Success)?.data
                 ?.takeLast(12)
-                ?.map { it.role to it.content }
                 .orEmpty()
 
             val screenFrame = if (includeSharedScreenIfConsented && screenSharingActive.value && _screenUploadConsent.value) {
@@ -493,14 +592,16 @@ class JeetMainViewModel(
 
             try {
                 var rawLatest = ""
-                aiBrain.streamChatReply(
+                var usedProvider = AiProviderId.GEMINI_FIREBASE
+                aiRouter.streamChat(
                     userMessage = clean,
-                    historyPairs = history,
+                    historyMessages = historyMessages,
                     memoryContext = memories,
                     languageCode = lang,
                     onlineSearchEnabled = s.onlineSearchEnabled && isOnline.value,
                     attachedImage = attachedImage,
-                    screenBitmap = screenFrame
+                    screenBitmap = screenFrame,
+                    onProviderUsed = { usedProvider = it }
                 ).collect { accumulated ->
                     rawLatest = accumulated
                     val visiblePartial = BengaliVoiceEngine.stripStreamingEmotionPrefix(accumulated)
@@ -512,7 +613,7 @@ class JeetMainViewModel(
                 if (rawLatest.isNotBlank()) {
                     val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(rawLatest)
                     val displayReply = parsed.cleanText.ifBlank { rawLatest }
-                    repository.addChatMessage("model", displayReply, agentTag, lang)
+                    persistChatTurn("model", displayReply, agentTag, lang, usedProvider.id)
                     _chatStreamingState.value = ActionUiState.Success(displayReply)
                     _orbState.value = CompanionOrbState.IDLE
 
@@ -551,18 +652,19 @@ class JeetMainViewModel(
         val lower = raw.lowercase()
         return when {
             "app check" in lower || ("403" in lower && "token" in lower) ->
-                "Firebase App Check যাচাই ব্যর্থ (403): সেটিংস থেকে টোকেন রিফ্রেশ করুন অথবা ইন্টারনেট ও Play Services যাচাই করুন।"
+                "Firebase App Check যাচাই ব্যর্থ (403): সেটিংস থেকে টোকেন রিফ্রেশ করুন অথবা Groq/Cloudflare/Offline AI ব্যবহার করুন।"
             "timeout" in lower || "deadline" in lower ->
-                "উত্তর আসতে সময় বেশি লেগেছে (Timeout)। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+                "উত্তর আসতে সময় বেশি লেগেছে (Timeout)। অন্য প্রোভাইডার বা অফলাইন মডেল চেষ্টা করুন।"
             "network" in lower || "unable to resolve host" in lower ->
-                "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। এখন অফলাইন টুল ব্যবহার করুন অথবা ইন্টারনেট চালু করুন।"
+                "ইন্টারনেট সংযোগ পাওয়া যাচ্ছে না। অফলাইন Qwen3 মডেল বা লোকাল টুল ব্যবহার করুন।"
             else -> raw.ifBlank { "AI অনুরোধ সম্পন্ন করা যায়নি।" }
         }
     }
 
     fun clearChatHistory() {
         viewModelScope.launch {
-            repository.clearChatHistory()
+            runCatching { localDb.localChatDao().clearForUser(currentUserId) }
+            runCatching { repository.clearChatHistory() }
             _chatStreamingState.value = ActionUiState.Idle
         }
     }
@@ -574,10 +676,12 @@ class JeetMainViewModel(
         if (!fromTwoWayLoop && settings.value.continuousVoice) {
             _twoWayVoiceActive.value = true
         }
+        CompanionServiceBus.setForegroundVoiceActive(true)
         val lang = settings.value.languageCode
         voiceEngine.startListening(
             languageCode = lang,
             onResult = { spoken ->
+                CompanionServiceBus.setForegroundVoiceActive(false)
                 viewModelScope.launch {
                     val custom = customVoiceCommands.value.firstOrNull {
                         spoken.contains(it.triggerPhrase, ignoreCase = true)
@@ -597,6 +701,7 @@ class JeetMainViewModel(
                 }
             },
             onError = { err ->
+                CompanionServiceBus.setForegroundVoiceActive(false)
                 _toastBanner.value = err
                 _orbState.value = CompanionOrbState.WARNING
                 if (fromTwoWayLoop && _twoWayVoiceActive.value) {
@@ -608,6 +713,7 @@ class JeetMainViewModel(
 
     fun toggleTwoWayVoiceConversation(enable: Boolean) {
         _twoWayVoiceActive.value = enable
+        CompanionServiceBus.setForegroundVoiceActive(enable)
         viewModelScope.launch { preferencesManager.setContinuousVoice(enable) }
         if (enable) {
             startVoiceTurn(fromTwoWayLoop = false)
@@ -704,12 +810,12 @@ class JeetMainViewModel(
             _orbState.value = CompanionOrbState.THINKING
             _screenAnalysisState.value = ActionUiState.Loading
             try {
-                val raw = aiBrain.analyzeScreenContent(frame, question, settings.value.languageCode)
-                val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(raw)
-                val reply = parsed.cleanText.ifBlank { raw }
+                val routed = aiRouter.analyzeScreen(frame, question, settings.value.languageCode)
+                val parsed = BengaliVoiceEngine.parseEmotionAndCleanText(routed.text)
+                val reply = parsed.cleanText.ifBlank { routed.text }
                 _screenAnalysisState.value = ActionUiState.Success(reply)
                 _orbState.value = CompanionOrbState.IDLE
-                repository.logActivity("Screen", "Analyzed Shared Screen", "success", question.ifBlank { "Screen guidance" }.take(120))
+                repository.logActivity("Screen", "Analyzed Shared Screen (${routed.providerId.id})", "success", question.ifBlank { "Screen guidance" }.take(120))
                 if (settings.value.autoSpeakReplies && !settings.value.quietHoursEnabled && !settings.value.voiceMuted) {
                     voiceEngine.speak(reply, parsed.emotion)
                 }
@@ -725,17 +831,54 @@ class JeetMainViewModel(
     // --- Memory & Clipboard ---
     fun addMemory(title: String, content: String, category: String, pinned: Boolean) {
         viewModelScope.launch {
-            val res = repository.addMemory(title, content, category, pinned)
-            if (res.isFailure) _toastBanner.value = res.exceptionOrNull()?.localizedMessage ?: "Failed to save memory"
+            val localId = runCatching {
+                localDb.localMemoryDao().insert(
+                    LocalMemoryEntity(
+                        userId = currentUserId,
+                        title = title.trim(),
+                        content = content.trim(),
+                        category = category,
+                        pinned = pinned,
+                        syncedToCloud = false
+                    )
+                )
+            }.getOrDefault(-1L)
+
+            if (isOnline.value) {
+                val res = repository.addMemory(title, content, category, pinned)
+                if (res.isSuccess && localId > 0L) {
+                    runCatching { localDb.localMemoryDao().markSynced(localId) }
+                } else if (res.isFailure) {
+                    _toastBanner.value = "স্মৃতি ফোনের লোকাল মেমোরিতে সংরক্ষিত হয়েছে।"
+                }
+            } else {
+                _toastBanner.value = "অফলাইন মেমোরিতে সংরক্ষিত হয়েছে।"
+            }
         }
     }
 
     fun toggleMemoryPin(id: String, pinned: Boolean) {
-        viewModelScope.launch { repository.toggleMemoryPin(id, pinned) }
+        viewModelScope.launch {
+            if (id.startsWith("local_mem_")) {
+                id.removePrefix("local_mem_").toLongOrNull()?.let { localId ->
+                    localDb.localMemoryDao().setPinned(localId, pinned)
+                }
+            } else {
+                repository.toggleMemoryPin(id, pinned)
+            }
+        }
     }
 
     fun deleteMemory(id: String) {
-        viewModelScope.launch { repository.deleteMemory(id) }
+        viewModelScope.launch {
+            if (id.startsWith("local_mem_")) {
+                id.removePrefix("local_mem_").toLongOrNull()?.let { localId ->
+                    localDb.localMemoryDao().deleteById(localId)
+                }
+            } else {
+                repository.deleteMemory(id)
+            }
+        }
     }
 
     fun saveClipboardSnippet(text: String, tag: String) {
@@ -773,7 +916,7 @@ class JeetMainViewModel(
             _orbState.value = CompanionOrbState.WORKING
             _agentPlanState.value = ActionUiState.Loading
             try {
-                val plan = aiBrain.planAutonomousWorkflow(instruction)
+                val plan = aiRouter.planAutonomousWorkflow(instruction)
                 _agentPlanState.value = ActionUiState.Success(plan)
                 _orbState.value = CompanionOrbState.IDLE
                 repository.logActivity("Agents", "Planned workflow", "pending", plan.objective)
@@ -815,7 +958,8 @@ class JeetMainViewModel(
                 val count = variationsCount.coerceIn(1, 2)
                 for (i in 1..count) {
                     val variationPrompt = if (i == 1) prompt else "$prompt (creative variation $i)"
-                    val bmp = aiBrain.generateImage(variationPrompt, aspectRatio, style)
+                    val routed = aiRouter.generateImage(variationPrompt, aspectRatio, style)
+                    val bmp = routed.bitmap
                     results.add(bmp)
                     val file = withContext(Dispatchers.IO) {
                         PhoneAutomationEngine.saveBitmapToAppStorage(appContext, bmp, "jeet_gen")
@@ -891,7 +1035,7 @@ class JeetMainViewModel(
             _orbState.value = CompanionOrbState.GENERATING_IMAGE
             _editorAiState.value = ActionUiState.Loading
             try {
-                val edited = aiBrain.editImage(src, instruction)
+                val edited = aiRouter.editImage(src, instruction).bitmap
                 val file = withContext(Dispatchers.IO) {
                     PhoneAutomationEngine.saveBitmapToAppStorage(appContext, edited, "jeet_ai_edit")
                 }
@@ -940,9 +1084,11 @@ class JeetMainViewModel(
             _videoNarrationScript.value = ActionUiState.Loading
             try {
                 val lang = settings.value.languageCode
-                val script = aiBrain.generateQuickText(
-                    "Write a crisp $format video script with scene-by-scene visual cues and voiceover narration in $lang for topic: \"$topic\"."
-                )
+                val script = aiRouter.completeQuickText(
+                    prompt = "Write a crisp $format video script with scene-by-scene visual cues and voiceover narration in $lang for topic: \"$topic\".",
+                    useSearch = false,
+                    languageCode = lang
+                ).text
                 _videoNarrationScript.value = ActionUiState.Success(script)
                 _orbState.value = CompanionOrbState.IDLE
             } catch (e: CancellationException) {
@@ -960,7 +1106,7 @@ class JeetMainViewModel(
             _orbState.value = CompanionOrbState.WORKING
             _youtubeGenState.value = ActionUiState.Loading
             try {
-                val pkg = aiBrain.generateYouTubePackage(topic, settings.value.languageCode)
+                val pkg = aiRouter.generateYouTubePackage(topic, settings.value.languageCode)
                 _youtubeGenState.value = ActionUiState.Success(pkg)
                 _orbState.value = CompanionOrbState.IDLE
             } catch (e: CancellationException) {
@@ -1065,7 +1211,7 @@ class JeetMainViewModel(
             _visionState.value = ActionUiState.Loading
             try {
                 val q = question.ifBlank { "এই ছবির সমস্ত লেখা (OCR) বের করো এবং ছবিতে কী আছে তা সহজ বাংলায় বুঝিয়ে বলো।" }
-                val res = aiBrain.analyzeImageMultimodal(bitmap, q)
+                val res = aiRouter.analyzeMultimodal(bitmap, q, settings.value.languageCode).text
                 _visionState.value = ActionUiState.Success(res)
                 _orbState.value = CompanionOrbState.IDLE
             } catch (e: CancellationException) {
@@ -1084,14 +1230,15 @@ class JeetMainViewModel(
             _researchState.value = ActionUiState.Loading
             try {
                 val searchOn = settings.value.onlineSearchEnabled
-                val answer = aiBrain.generateQuickText(
+                val answer = aiRouter.completeQuickText(
                     prompt = """
                     Provide a clear, structured brief for: "$query".
                     Language: ${settings.value.languageCode} (default natural Bangladeshi Bengali).
                     Explain complex ideas in simple Bengali and separate verified facts from assumptions.
                     """.trimIndent(),
-                    useSearch = searchOn
-                )
+                    useSearch = searchOn,
+                    languageCode = settings.value.languageCode
+                ).text
                 _researchState.value = ActionUiState.Success(answer)
                 _orbState.value = CompanionOrbState.IDLE
             } catch (e: CancellationException) {
@@ -1246,13 +1393,181 @@ class JeetMainViewModel(
         voiceEngine.speak("${n.appName} থেকে ${n.title} বলেছেন: ${n.text}", VoiceEmotion.NORMAL)
     }
 
+    // --- Multi-Provider & Offline Qwen3 Controls ---
+    fun setHybridMode(mode: String) {
+        viewModelScope.launch { preferencesManager.setHybridMode(mode) }
+    }
+
+    fun setAutoProviderSwitching(enabled: Boolean) {
+        viewModelScope.launch { preferencesManager.setAutoProviderSwitching(enabled) }
+    }
+
+    fun setPreferredTextProvider(providerId: String) {
+        viewModelScope.launch { preferencesManager.setPreferredTextProvider(providerId) }
+    }
+
+    fun setPreferredImageProvider(providerId: String) {
+        viewModelScope.launch { preferencesManager.setPreferredImageProvider(providerId) }
+    }
+
+    fun setLocalInferenceTuning(threads: Int, contextSize: Int, temperature: Float) {
+        viewModelScope.launch { preferencesManager.setLocalInferenceTuning(threads, contextSize, temperature) }
+    }
+
+    fun getProviderConfig(providerId: AiProviderId): ProviderKeyConfig =
+        keyVault.getConfig(providerId.id, currentUserId)
+
+    fun saveProviderConfig(config: ProviderKeyConfig) {
+        keyVault.saveConfig(config, currentUserId)
+        aiRouter.refreshConfigurationHealth()
+        val label = AiProviderId.fromId(config.providerId)?.displayNameBn ?: config.providerId
+        _toastBanner.value = "$label কনফিগারেশন AES-256 ভল্টে সংরক্ষিত হয়েছে।"
+    }
+
+    fun deleteProviderConfig(providerId: AiProviderId) {
+        keyVault.deleteConfig(providerId.id, currentUserId)
+        aiRouter.refreshConfigurationHealth()
+        _toastBanner.value = "${providerId.displayNameBn} API Key মুছে ফেলা হয়েছে।"
+    }
+
+    fun testProviderConnection(providerId: AiProviderId) {
+        viewModelScope.launch {
+            _toastBanner.value = "${providerId.displayNameBn} পরীক্ষা করা হচ্ছে..."
+            val result = aiRouter.testProviderConnection(providerId)
+            _providerTestResults.value = _providerTestResults.value + (providerId.id to result)
+            _toastBanner.value = result.messageBn
+        }
+    }
+
+    fun resetProviderCooldowns() {
+        healthTracker.resetCooldowns()
+        _toastBanner.value = "সব প্রোভাইডারের কুলডাউন রিসেট করা হয়েছে।"
+    }
+
+    fun clearProviderTelemetry() {
+        healthTracker.clearAllStats()
+        _toastBanner.value = "ব্যবহারের পরিসংখ্যান মুছে ফেলা হয়েছে।"
+    }
+
+    fun downloadLocalQwenModel(customUrl: String = LocalModelFileStatus.DEFAULT_MODEL_URL) {
+        viewModelScope.launch {
+            val res = localModelManager.downloadModel(customUrl)
+            res.onSuccess {
+                aiRouter.refreshConfigurationHealth()
+                _toastBanner.value = "Qwen3-1.7B অফলাইন মডেল ডাউনলোড সম্পন্ন হয়েছে!"
+            }.onFailure { err ->
+                if (err.message != "Cancelled by user") {
+                    _toastBanner.value = localModelStatus.value.errorMessageBn.ifBlank {
+                        err.localizedMessage ?: "মডেল ডাউনলোড ব্যর্থ হয়েছে।"
+                    }
+                }
+            }
+        }
+    }
+
+    fun pauseLocalModelDownload() {
+        localModelManager.pauseOrCancelDownload()
+    }
+
+    fun importLocalQwenModel(uri: Uri) {
+        viewModelScope.launch {
+            val res = localModelManager.importModelFromUri(uri)
+            res.onSuccess {
+                aiRouter.refreshConfigurationHealth()
+                _toastBanner.value = "অফলাইন GGUF মডেল সফলভাবে ইমপোর্ট হয়েছে।"
+            }.onFailure { err ->
+                _toastBanner.value = localModelStatus.value.errorMessageBn.ifBlank {
+                    err.localizedMessage ?: "মডেল ইমপোর্ট করা যায়নি।"
+                }
+            }
+        }
+    }
+
+    fun loadLocalQwenModel() {
+        viewModelScope.launch {
+            val s = settings.value
+            val res = localQwenEngine.loadModelIfNeeded(
+                threads = s.localThreads,
+                contextSize = s.localContextSize,
+                forceReload = true
+            )
+            _toastBanner.value = res.fold(
+                onSuccess = { "অফলাইন Qwen3 মডেল মেমোরিতে লোড হয়েছে (প্রস্তুত)!" },
+                onFailure = { it.localizedMessage ?: "মডেল লোড করা যায়নি।" }
+            )
+        }
+    }
+
+    fun unloadLocalQwenModel() {
+        viewModelScope.launch {
+            localQwenEngine.unloadModel()
+            _toastBanner.value = "অফলাইন মডেল র‍্যাম থেকে আনলোড করা হয়েছে।"
+        }
+    }
+
+    fun deleteLocalQwenModel() {
+        viewModelScope.launch {
+            localQwenEngine.unloadModel()
+            localModelManager.deleteModel()
+            aiRouter.refreshConfigurationHealth()
+            _toastBanner.value = "অফলাইন মডেল ফাইল মুছে ফেলা হয়েছে।"
+        }
+    }
+
     override fun onCleared() {
         super.onCleared()
         // Do not tear down shared MayaCompanionBridge voiceEngine so background/floating services stay alive
+        CompanionServiceBus.setForegroundVoiceActive(false)
         voiceEngine.stopListening()
     }
 
     companion object {
+        internal fun mergeChats(
+            cloudList: List<ChatMessage>,
+            localList: List<LocalChatEntity>,
+            uid: String
+        ): List<ChatMessage> {
+            val cloudKeys = cloudList.mapTo(HashSet()) { "${it.role}::${it.content.trim()}" }
+            val extraLocal = localList
+                .filter { !it.syncedToCloud && "${it.role}::${it.content.trim()}" !in cloudKeys }
+                .map { local ->
+                    ChatMessage(
+                        id = "local_chat_${local.id}",
+                        userId = uid,
+                        role = local.role,
+                        content = local.content,
+                        agentTag = local.agentTag,
+                        language = local.language,
+                        createdAt = Timestamp(Date(local.createdAtMillis)),
+                        updatedAt = Timestamp(Date(local.createdAtMillis))
+                    )
+                }
+            return (cloudList + extraLocal).sortedBy { it.createdAt?.toDate()?.time ?: Long.MAX_VALUE }
+        }
+
+        internal fun mergeMemories(
+            cloudList: List<MemoryItem>,
+            localList: List<LocalMemoryEntity>,
+            uid: String
+        ): List<MemoryItem> {
+            val cloudKeys = cloudList.mapTo(HashSet()) { "${it.title.trim()}::${it.content.trim()}" }
+            val extraLocal = localList
+                .filter { !it.syncedToCloud && "${it.title.trim()}::${it.content.trim()}" !in cloudKeys }
+                .map { local ->
+                    MemoryItem(
+                        id = "local_mem_${local.id}",
+                        userId = uid,
+                        title = local.title,
+                        content = local.content,
+                        category = local.category,
+                        pinned = local.pinned,
+                        createdAt = Timestamp(Date(local.createdAtMillis)),
+                        updatedAt = Timestamp(Date(local.createdAtMillis))
+                    )
+                }
+            return extraLocal + cloudList
+        }
+
         fun provideFactory(
             application: Application,
             databaseId: String,
@@ -1270,7 +1585,12 @@ class JeetMainViewModel(
                     localDb = AppDatabase.getInstance(application),
                     preferencesManager = PreferencesManager(application),
                     voiceEngine = MayaCompanionBridge.voiceEngine(application),
-                    aiBrain = MayaCompanionBridge.aiBrain(application)
+                    aiBrain = MayaCompanionBridge.aiBrain(application),
+                    aiRouter = MayaCompanionBridge.aiRouter(application),
+                    keyVault = MayaCompanionBridge.keyVault(application),
+                    healthTracker = MayaCompanionBridge.healthTracker(application),
+                    localModelManager = MayaCompanionBridge.localModelManager(application),
+                    localQwenEngine = MayaCompanionBridge.localQwenEngine(application)
                 )
             }
         }

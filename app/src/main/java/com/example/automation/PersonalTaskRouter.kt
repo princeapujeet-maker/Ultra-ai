@@ -105,7 +105,8 @@ object PersonalTaskRouter {
         context: Context,
         rawInput: String,
         isOnline: Boolean,
-        savedMemoriesSummary: List<String> = emptyList()
+        savedMemoriesSummary: List<String> = emptyList(),
+        allowOfflineAiFallback: Boolean = false
     ): TaskRouteResult {
         val text = rawInput.trim()
         val lower = text.lowercase()
@@ -198,7 +199,7 @@ object PersonalTaskRouter {
             )
         }
 
-        // 6. If offline, handle saved memory queries or return honest offline explanation
+        // 6. If offline, handle saved memory queries, pass to offline Qwen3 when ready, or explain offline tools
         if (!isOnline) {
             if (listOf("মেমোরি", "নোট", "স্মৃতি", "memory", "note").any { it in lower } && savedMemoriesSummary.isNotEmpty()) {
                 val snippet = savedMemoriesSummary.take(4).joinToString("\n• ", prefix = "• ")
@@ -207,6 +208,9 @@ object PersonalTaskRouter {
                     emotion = VoiceEmotion.AFFECTION,
                     agentTag = "offline_memory"
                 )
+            }
+            if (allowOfflineAiFallback) {
+                return TaskRouteResult.PassToCloudAi(text)
             }
             return TaskRouteResult.HandledImmediately(
                 replyBn = "বেবি, এখন তোমার ফোনে ইন্টারনেট সংযোগ নেই, তাই মায়া অফলাইন মোডে কাজ করছে। " +

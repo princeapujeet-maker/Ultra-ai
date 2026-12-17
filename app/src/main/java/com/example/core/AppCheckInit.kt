@@ -25,8 +25,8 @@ private const val META_PREFS = "maya_appcheck_meta"
 private const val KEY_EXPLICIT_DEBUG_SET = "explicit_debug_token_configured"
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
-private const val MIN_FORCE_REFRESH_COOLDOWN_MS = 20_000L
-private const val RATE_LIMIT_BACKOFF_MS = 60_000L
+private const val MIN_FORCE_REFRESH_COOLDOWN_MS = 30_000L
+private const val RATE_LIMIT_BACKOFF_MS = 300_000L
 
 enum class AppCheckHealth {
     INITIALIZING,
@@ -133,7 +133,7 @@ object AppCheckCoordinator {
             val isInvalid = "403" in lower || "invalid" in lower || "app check" in lower || "attestation" in lower
             val detail = when {
                 "too many attempts" in lower ->
-                    "App Check সার্ভারে সাময়িক রেট-লিমিট হয়েছে। ১ মিনিট পর আবার চেষ্টা করুন।"
+                    "App Check সার্ভারে সাময়িক রেট-লিমিট হয়েছে (৫ মিনিট বিরতি)। তবে চিন্তার কিছু নেই—অন্য API বা অফলাইন Qwen3 চালু থাকবে।"
                 isInvalid ->
                     "Firebase App Check যাচাই হয়নি। ফোনের ইন্টারনেট, Google Play Services এবং অ্যাপ সাইন-ইন যাচাই করুন।"
                 else ->

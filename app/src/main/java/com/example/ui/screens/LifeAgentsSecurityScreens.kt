@@ -1213,6 +1213,9 @@ fun SettingsScreen(
             }
         }
 
+        // মাল্টি-API প্রোভাইডার, AES-256 ভল্ট ও অফলাইন Qwen3 ইঞ্জিন
+        MultiApiAndOfflineSettingsSection(viewModel = viewModel)
+
         // Firebase App Check অবস্থা ও রিকভারি
         val appCheckColor = when (appCheckStatus.health) {
             AppCheckHealth.VERIFIED -> NeonGreen

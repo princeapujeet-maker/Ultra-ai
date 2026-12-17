@@ -139,6 +139,8 @@ fun HomeDashboardScreen(
     val hardware by viewModel.hardwareSnapshot.collectAsStateWithLifecycle()
     val ttsBackend by viewModel.activeTtsBackend.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val activeTextProvider by viewModel.activeTextProvider.collectAsStateWithLifecycle()
+    val routingBanner by viewModel.lastRoutingBannerBn.collectAsStateWithLifecycle()
     val voiceServiceRunning by viewModel.voiceServiceRunning.collectAsStateWithLifecycle()
     val wakeWordListening by viewModel.wakeWordListening.collectAsStateWithLifecycle()
     val lastCall by viewModel.lastIncomingCall.collectAsStateWithLifecycle()
@@ -215,6 +217,11 @@ fun HomeDashboardScreen(
                             text = if (isOnline) "অনলাইন মোড" else "অফলাইন মোড",
                             color = if (isOnline) NeonGreen else CyberAmber
                         )
+                        StatusPill(
+                            text = activeTextProvider.displayNameBn.take(24),
+                            color = CyberPurple,
+                            modifier = Modifier.testTag("home_active_provider_pill")
+                        )
                         StatusPill(text = languageDisplayBadge(settings.languageCode), color = NeonCyan)
                         StatusPill(
                             text = when (appCheck.health) {
@@ -229,6 +236,14 @@ fun HomeDashboardScreen(
                             }
                         )
                     }
+                }
+                if (routingBanner.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = routingBanner,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CyberAmber
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -472,6 +487,8 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
     val screenSharing by viewModel.screenSharingActive.collectAsStateWithLifecycle()
     val screenConsent by viewModel.screenUploadConsent.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val activeTextProvider by viewModel.activeTextProvider.collectAsStateWithLifecycle()
+    val routingBanner by viewModel.lastRoutingBannerBn.collectAsStateWithLifecycle()
     val pendingAction by viewModel.pendingConfirmationAction.collectAsStateWithLifecycle()
 
     var inputText by remember { mutableStateOf("") }
@@ -598,6 +615,11 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.padding(vertical = 4.dp)
         ) {
+            StatusPill(
+                text = activeTextProvider.displayNameBn,
+                color = CyberPurple,
+                modifier = Modifier.testTag("chat_active_provider_pill")
+            )
             StatusPill(text = languageDisplayBadge(settings.languageCode), color = NeonCyan)
             FilterChip(
                 selected = settings.onlineSearchEnabled,
@@ -631,6 +653,14 @@ fun AiChatScreen(viewModel: JeetMainViewModel) {
                     Text("থামুন", style = MaterialTheme.typography.labelSmall)
                 }
             }
+        }
+
+        if (routingBanner.isNotBlank()) {
+            StatusPill(
+                text = routingBanner,
+                color = CyberAmber,
+                modifier = Modifier.padding(vertical = 2.dp)
+            )
         }
 
         // অ্যাপ চেক ও মাইক্রোফোন ত্রুটি বার্তা

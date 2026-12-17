@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.example.ai.providers.AiProviderId
 import com.example.studio.ImageEditParams
 import com.example.ui.components.CyberGlassCard
 import com.example.ui.components.EmptyCyberState
@@ -82,6 +83,8 @@ fun ImageStudioScreen(
     val variations by viewModel.imageVariations.collectAsStateWithLifecycle()
     val history by viewModel.generatedAssets.collectAsStateWithLifecycle()
     val lastFile by viewModel.lastSavedImageFile.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val activeImageProvider by viewModel.activeImageProvider.collectAsStateWithLifecycle()
 
     var prompt by remember { mutableStateOf("") }
     var selectedStyle by remember { mutableStateOf("Cyberpunk") }
@@ -109,7 +112,32 @@ fun ImageStudioScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SectionHeader("এআই ছবি তৈরি স্টুডিও", "মায়ার ন্যানো ব্যানানা ২.১ ছবি জেনারেশন ইঞ্জিন", badge = "লাইভ AI")
+        SectionHeader(
+            title = "এআই ছবি তৈরি স্টুডিও",
+            subtitle = "সক্রিয় ইঞ্জিন: ${activeImageProvider.displayNameBn}",
+            badge = activeImageProvider.displayNameBn.take(20)
+        )
+
+        CyberGlassCard(accentColor = CyberPurple) {
+            Text("ছবি তৈরির AI প্রোভাইডার:", style = MaterialTheme.typography.labelMedium, color = NeonCyan)
+            Spacer(Modifier.height(4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FilterChip(
+                    selected = settings.preferredImageProvider == "AUTO",
+                    onClick = { viewModel.setPreferredImageProvider("AUTO") },
+                    label = { Text("স্বয়ংক্রিয় ক্রম", style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.testTag("image_provider_AUTO")
+                )
+                AiProviderId.imageProviders.forEach { p ->
+                    FilterChip(
+                        selected = settings.preferredImageProvider == p.id,
+                        onClick = { viewModel.setPreferredImageProvider(p.id) },
+                        label = { Text(p.displayNameBn, style = MaterialTheme.typography.labelSmall) },
+                        modifier = Modifier.testTag("image_provider_${p.id}")
+                    )
+                }
+            }
+        }
 
         CyberGlassCard(accentColor = NeonCyan) {
             OutlinedTextField(

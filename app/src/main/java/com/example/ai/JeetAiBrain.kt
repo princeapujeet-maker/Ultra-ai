@@ -61,7 +61,7 @@ data class YouTubeMetadataPackage(
     val thumbnailPrompt: String
 )
 
-class JeetAiBrain {
+class JeetAiBrain : FirebaseAiDelegate {
 
     private val companionInstruction = content("system") {
         text(
@@ -269,14 +269,14 @@ class JeetAiBrain {
         }
     }
 
-    fun streamChatReply(
+    override fun streamChatReply(
         userMessage: String,
         historyPairs: List<Pair<String, String>>,
         memoryContext: List<String>,
         languageCode: String,
-        onlineSearchEnabled: Boolean = true,
-        attachedImage: Bitmap? = null,
-        screenBitmap: Bitmap? = null
+        onlineSearchEnabled: Boolean,
+        attachedImage: Bitmap?,
+        screenBitmap: Bitmap?
     ): Flow<String> = flow {
         val langInstruction = when (languageCode) {
             "en" -> "User preference is English (respond warmly as Maya in friendly English unless Bengali is requested)."
@@ -353,7 +353,7 @@ class JeetAiBrain {
         }
     }
 
-    suspend fun analyzeImageMultimodal(bitmap: Bitmap, prompt: String): String {
+    override suspend fun analyzeImageMultimodal(bitmap: Bitmap, prompt: String): String {
         return runWithFallbackAndAppCheckRecovery { model ->
             val buffer = StringBuilder()
             val input = content {
@@ -368,7 +368,7 @@ class JeetAiBrain {
         }
     }
 
-    suspend fun analyzeScreenContent(screenBitmap: Bitmap, question: String, languageCode: String): String {
+    override suspend fun analyzeScreenContent(screenBitmap: Bitmap, question: String, languageCode: String): String {
         val q = question.trim().ifBlank {
             "বেবি, এই অ্যান্ড্রয়েড স্ক্রিনে কী কী লেখা (OCR), বাটন বা অ্যাপ দেখা যাচ্ছে তা সহজ বাংলায় বুঝিয়ে বলো এবং পরের ধাপগুলো নির্দেশ করো।"
         }
@@ -390,7 +390,7 @@ class JeetAiBrain {
         }
     }
 
-    suspend fun generateQuickText(prompt: String, useSearch: Boolean = false): String {
+    override suspend fun generateQuickText(prompt: String, useSearch: Boolean): String {
         val primary = if (useSearch) primarySearchModel else primaryChatModel
         val fallback = if (useSearch) fallbackSearchModel else fallbackChatModel
         return runWithFallbackAndAppCheckRecovery(primary, fallback) { model ->
@@ -406,7 +406,7 @@ class JeetAiBrain {
         }
     }
 
-    suspend fun planAutonomousWorkflow(instruction: String): AgentStepPlan {
+    override suspend fun planAutonomousWorkflow(instruction: String): AgentStepPlan {
         val prompt = """
             Break down this user instruction for MAYA's 12-agent system (respond in Bangladeshi Bengali):
             Agents available: ব্যক্তিগত সহকারী, গবেষণা, ফোন অটোমেশন, যোগাযোগ, ক্যালেন্ডার, ছবি স্টুডিও, ভিডিও স্টুডিও, ইউটিউব ম্যানেজার, ফাইল ব্যবস্থাপনা, সাইবার নিরাপত্তা, উৎপাদনশীলতা, যাচাইকরণ।
@@ -434,7 +434,7 @@ class JeetAiBrain {
         )
     }
 
-    suspend fun generateYouTubePackage(topic: String, languageCode: String): YouTubeMetadataPackage {
+    override suspend fun generateYouTubePackage(topic: String, languageCode: String): YouTubeMetadataPackage {
         val prompt = "Create a complete YouTube Creator optimization package for video topic: \"$topic\". Language preference: $languageCode."
         val jsonStr = runWithFallbackAndAppCheckRecovery(primaryYoutubeModel, fallbackYoutubeModel) { model ->
             val buffer = StringBuilder()
@@ -457,7 +457,7 @@ class JeetAiBrain {
         )
     }
 
-    suspend fun generateImage(promptText: String, aspectRatioLabel: String, styleLabel: String): Bitmap {
+    override suspend fun generateImage(promptText: String, aspectRatioLabel: String, styleLabel: String): Bitmap {
         val ratio = when (aspectRatioLabel) {
             "16:9" -> AspectRatio.LANDSCAPE_16x9
             "9:16" -> AspectRatio.PORTRAIT_9x16
@@ -485,7 +485,7 @@ class JeetAiBrain {
         }
     }
 
-    suspend fun editImage(inputBitmap: Bitmap, editInstruction: String): Bitmap {
+    override suspend fun editImage(inputBitmap: Bitmap, editInstruction: String): Bitmap {
         val config = generationConfig {
             responseModalities = listOf(ResponseModality.IMAGE)
         }
